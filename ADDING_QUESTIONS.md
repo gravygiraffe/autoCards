@@ -52,16 +52,3 @@ Because the file is JSON, every backslash in LaTeX must be doubled: write `\\fra
 Inline fractions are drawn small, as in normal LaTeX. Use `\\dfrac` for full-size ones, which is usually better for answer options. If the LaTeX has a mistake, the question shows it in red instead of the math, so check any math-heavy quiz in the browser. Only use math where it helps; don't wrap ordinary numbers or words in `$`.
 
 If a quiz file has a mistake (bad JSON, a missing prompt, or a `correct` letter that isn't an option), the server skips it and prints a warning saying why, so check the server output if a quiz doesn't show up.
-
-## 3. Run `app.py` using the `pyenv/` python environment
-```
-pyenv/bin/python app.py
-```
-This starts the server at http://127.0.0.1:8000/ (use `--port` to pick a different port). The quizzes can only be viewed through this server.
-
-If the server is already running, you don't need to restart it. New and edited quizzes show up when the page is refreshed.
-
-## 4. Using your browser skill, open the quiz in the browser to show the user
-The home page (http://127.0.0.1:8000/) lists every quiz. Each quiz is at http://127.0.0.1:8000/quiz?quiz=<file name without .json>, e.g. `questions/example.json` is at http://127.0.0.1:8000/quiz?quiz=example
-
-To add a flashcards instead, see `ADDING_CARDS.md`.

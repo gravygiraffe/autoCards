@@ -21,6 +21,7 @@ import os
 import sys
 import threading
 import time
+from datetime import datetime
 from pathlib import Path
 
 import pytailwindcss
@@ -231,11 +232,25 @@ def mark_opened(kind, item_id):
         save_progress(LAST_OPENED, data)
 
 
+def parse_date(text):
+    """Turn a "MM/DD/YYYY" date into a datetime, or None if it's missing or invalid."""
+    try:
+        return datetime.strptime(str(text).strip(), "%m/%d/%Y")
+    except ValueError:
+        return None
+
+
 def sort_by_last_opened(items, opened):
-    """Most recently opened first; never-opened items follow, still sorted by title."""
+    """Most recently opened first. Never-opened items follow, newest date first,
+    and items without a valid date come last, sorted by title."""
     def key(item):
         when = opened.get(item["id"])
-        return -when if isinstance(when, (int, float)) else float("inf")
+        if isinstance(when, (int, float)):
+            return (0, -when)
+        date = parse_date(item["date"])
+        if date is not None:
+            return (1, -date.toordinal())
+        return (2, 0)
 
     # sort() is stable, so items with the same key keep their title order.
     return sorted(items, key=key)

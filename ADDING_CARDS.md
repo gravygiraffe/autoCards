@@ -38,16 +38,3 @@ Because the file is JSON, every backslash in LaTeX must be doubled: write `\\fra
 Inline fractions are drawn small, as in normal LaTeX. Use `\\dfrac` for a full-size one. If the LaTeX has a mistake, the card shows it in red instead of the math, so check any math-heavy cards in the browser. Only use math where it helps; don't wrap ordinary numbers or words in `$`.
 
 If a deck file has a mistake (such as invalid JSON), the server skips it and prints a warning saying why, so check the server output if a deck doesn't show up.
-
-## 3. Run `app.py` using the `pyenv/` python environment
-```
-pyenv/bin/python app.py
-```
-This starts the server at http://127.0.0.1:8000/ (use `--port` to pick a different port). The cards can only be viewed through this server.
-
-If the server is already running, you don't need to restart it. New and edited decks show up when the page is refreshed.
-
-## 4. Using your browser skill, open the deck in the browser to show the user the cards
-The home page (http://127.0.0.1:8000/) lists every deck. Each deck is at http://127.0.0.1:8000/cards?deck=<file name without .json>, e.g. `cards/example.json` is at http://127.0.0.1:8000/cards?deck=example
-
-To add a multiple choice quiz instead, see `ADDING_QUESTIONS.md`.
