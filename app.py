@@ -256,6 +256,25 @@ def sort_by_last_opened(items, opened):
     return sorted(items, key=key)
 
 
+def group_by_month(items):
+    """Split items into month groups by their date, newest month first, with undated
+    items in a final "No date" group. Each group keeps the items' order and pairs every
+    item with its index in `items` (the home page's DECKS / QUIZZES position):
+      [{"key": "2026-12", "label": "December 2026", "entries": [(index, item), ...]}, ...]
+    """
+    groups = {}
+    for index, item in enumerate(items):
+        date = parse_date(item["date"])
+        key = date.strftime("%Y-%m") if date else "none"
+        if key not in groups:
+            label = date.strftime("%B %Y") if date else "No date"
+            groups[key] = {"key": key, "label": label, "entries": []}
+        groups[key]["entries"].append((index, item))
+    # "none" sorts before digits, so it's pulled out and added to the end.
+    dated = sorted((g for k, g in groups.items() if k != "none"), key=lambda g: g["key"], reverse=True)
+    return dated + ([groups["none"]] if "none" in groups else [])
+
+
 # ---- Routes ----
 
 # Decks and quizzes are read on every request, so new or edited files show up on refresh.
@@ -266,10 +285,14 @@ def home():
         opened = load_progress(LAST_OPENED)
     card_times = opened.get("cards") if isinstance(opened.get("cards"), dict) else {}
     quiz_times = opened.get("quizzes") if isinstance(opened.get("quizzes"), dict) else {}
+    decks = sort_by_last_opened(load_decks(), card_times)
+    quizzes = sort_by_last_opened(load_quizzes(), quiz_times)
     return render_template(
         "home.html",
-        decks=sort_by_last_opened(load_decks(), card_times),
-        quizzes=sort_by_last_opened(load_quizzes(), quiz_times),
+        decks=decks,
+        quizzes=quizzes,
+        deck_months=group_by_month(decks),
+        quiz_months=group_by_month(quizzes),
     )
 
 

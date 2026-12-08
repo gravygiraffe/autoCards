@@ -42,10 +42,19 @@
       </h2>
       <div id="flashcards-body">
       {% if decks %}
-      <ul class="tile-grid">
-        {% for deck in decks %}
+      {% for month in deck_months %}
+      <div class="month-group">
+      <h3 class="mb-3">
+        <button type="button" class="month-toggle" aria-expanded="true" aria-controls="flashcards-{{ month.key }}" data-section="flashcards-{{ month.key }}" data-default-collapsed="{{ '0' if loop.first else '1' }}">
+          <svg class="chevron size-4 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
+          {{ month.label }}
+          <span class="month-count">{{ month.entries | length }}</span>
+        </button>
+      </h3>
+      <ul id="flashcards-{{ month.key }}" class="tile-grid">
+        {% for index, deck in month.entries %}
         <li>
-          <a href="{{ url_for('cards', deck=deck.id) }}" data-deck="{{ loop.index0 }}" class="deck-link tile">
+          <a href="{{ url_for('cards', deck=deck.id) }}" data-deck="{{ index }}" class="deck-link tile">
             <span class="tile-title">{{ deck.title }}</span>
             <span class="tile-meta">
               <span>{{ deck.cards | length }} card{{ "" if deck.cards | length == 1 else "s" }}</span>
@@ -60,6 +69,8 @@
         </li>
         {% endfor %}
       </ul>
+      </div>
+      {% endfor %}
       {% else %}
       <p class="muted text-center">No decks found. Add JSON files to the <code>cards</code> folder and refresh.</p>
       {% endif %}
@@ -76,10 +87,19 @@
       </h2>
       <div id="quizzes-body">
       {% if quizzes %}
-      <ul class="tile-grid">
-        {% for quiz in quizzes %}
+      {% for month in quiz_months %}
+      <div class="month-group">
+      <h3 class="mb-3">
+        <button type="button" class="month-toggle" aria-expanded="true" aria-controls="quizzes-{{ month.key }}" data-section="quizzes-{{ month.key }}" data-default-collapsed="{{ '0' if loop.first else '1' }}">
+          <svg class="chevron size-4 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
+          {{ month.label }}
+          <span class="month-count">{{ month.entries | length }}</span>
+        </button>
+      </h3>
+      <ul id="quizzes-{{ month.key }}" class="tile-grid">
+        {% for index, quiz in month.entries %}
         <li>
-          <a href="{{ url_for('quiz', quiz=quiz.id) }}" data-quiz="{{ loop.index0 }}" class="quiz-link tile">
+          <a href="{{ url_for('quiz', quiz=quiz.id) }}" data-quiz="{{ index }}" class="quiz-link tile">
             <span class="tile-title">{{ quiz.title }}</span>
             <span class="tile-meta">
               <span>{{ quiz.questions | length }} question{{ "" if quiz.questions | length == 1 else "s" }}</span>
@@ -94,6 +114,8 @@
         </li>
         {% endfor %}
       </ul>
+      </div>
+      {% endfor %}
       {% else %}
       <p class="muted text-center">No quizzes found. Add JSON files to the <code>questions</code> folder and refresh.</p>
       {% endif %}

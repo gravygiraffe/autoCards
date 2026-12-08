@@ -48,16 +48,18 @@ async function renderQuizStats() {
   });
 }
 
-// Collapsible Flashcards / Quizzes sections. Collapsed state is remembered per section.
+// Collapsible Flashcards / Quizzes sections, and the month dropdowns inside them.
+// Collapsed state is remembered per section and per month. Until a month is toggled,
+// only the newest month starts open (data-default-collapsed is set by the template).
 function setCollapsed(btn, collapsed) {
   btn.setAttribute("aria-expanded", String(!collapsed));
   btn.querySelector(".chevron").classList.toggle("-rotate-90", collapsed);
   $(btn.getAttribute("aria-controls")).hidden = collapsed;
 }
 
-$$(".section-toggle").forEach((btn) => {
+$$(".section-toggle, .month-toggle").forEach((btn) => {
   const key = `collapsed-${btn.dataset.section}`;
-  setCollapsed(btn, localStorage.getItem(key) === "1");
+  setCollapsed(btn, (localStorage.getItem(key) ?? btn.dataset.defaultCollapsed) === "1");
   btn.addEventListener("click", () => {
     const collapsed = btn.getAttribute("aria-expanded") === "true";
     setCollapsed(btn, collapsed);

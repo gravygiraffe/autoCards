@@ -74,6 +74,16 @@
   .section-toggle {
     @apply flex cursor-pointer items-center gap-1 rounded-md text-lg font-semibold text-slate-600 hover:text-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-neutral-400 dark:hover:text-neutral-200 dark:focus-visible:ring-neutral-400;
   }
+  /* Month dropdowns inside each section, built from each item's date */
+  .month-group + .month-group {
+    @apply mt-6;
+  }
+  .month-toggle {
+    @apply flex cursor-pointer items-center gap-1 rounded-md text-sm font-semibold tracking-wide text-slate-500 uppercase hover:text-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-neutral-400 dark:hover:text-neutral-200 dark:focus-visible:ring-neutral-400;
+  }
+  .month-count {
+    @apply ml-1 rounded-full bg-slate-200 px-2 py-0.5 text-xs font-medium tracking-normal text-slate-600 dark:bg-neutral-800 dark:text-neutral-300;
+  }
   .tile-grid {
     @apply grid gap-3 sm:grid-cols-2 sm:gap-4;
   }
