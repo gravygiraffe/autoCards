@@ -124,6 +124,16 @@ async function saveProgress(url, update) {
   }
 }
 
+// A quiz question's saved entry is the list of option keys picked, so its result is
+// worked out against the question's current answers.
+// Returns "correct", "incorrect" or undefined (not answered).
+function quizResult(q, saved) {
+  if (!Array.isArray(saved)) return undefined;
+  const picked = new Set(saved);
+  const right = picked.size === q.correct.length && q.correct.every((k) => picked.has(k));
+  return right ? "correct" : "incorrect";
+}
+
 // ---- Study pages ----
 function goHome() {
   location.href = $("back-btn").href;

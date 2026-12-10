@@ -1,9 +1,11 @@
 // Multiple choice quiz page. QUIZ is set by templates/quiz.html; $, $$, the progress
 // helpers and the segmented progress bar come from common.js.
 //
-// A "round" goes through the questions in `order`. Answers given this round are kept in
-// `answers` (so going back shows what was picked), and the result of each checked answer
-// is saved to questions/progress.json as that question's most recent result.
+// Checking an answer saves the picked options to questions/progress.json, and everything
+// on the page (answered questions, the bar, the scores) comes from those saved picks, so
+// leaving and coming back shows the quiz as it was. Picks on a question that hasn't been
+// checked yet are only kept in `drafts`. A round goes through the questions in `order`,
+// starting at the first one without a saved answer.
 
 const PROGRESS_URL = "api/quiz-progress";
 
@@ -15,7 +17,7 @@ const OPTION_MARKS = {
   missed: "Missed",
   wrong: "\u2717",
 };
-// Segment colors for this round's results (the rest are in common.js). Tailwind only
+// Segment colors for each question's result (the rest are in common.js). Tailwind only
 // generates classes it can see written out in full, so these are complete class names.
 const SEGMENT_COLORS = {
   correct: "bg-emerald-500",
@@ -24,62 +26,65 @@ const SEGMENT_COLORS = {
 
 const quiz = QUIZ;
 
-let progress = {};        // same shape as questions/progress.json: { quizId: { prompt: "correct" | "incorrect" } }
+let progress = {};        // same shape as questions/progress.json: { quizId: { prompt: ["a", "c"] } }
 let order = [];           // positions in quiz.questions, in the order asked (after filtering / shuffling)
 let index = 0;            // position in `order`; equal to order.length once the results are showing
-let filter = "all";       // "all" or "missed" (questions whose last answer wasn't correct)
-let answers = new Map();  // this round: question position -> { selected: Set of keys, checked: bool }
+let filter = "all";       // "all" or "missed" (questions not answered correctly yet)
+let drafts = new Map();   // picks on questions not checked yet: question position -> Set of keys (not saved)
 
 // ---- Progress (stored in questions/progress.json by app.py) ----
+// Nothing is shown until progress loads, so the round can start at the first unanswered question.
 async function loadProgress() {
   try {
     progress = await fetchProgress(PROGRESS_URL);
   } catch {
     showSaveError(true);
   }
-  render();
+  setFilter("all");
 }
 
-// Questions are identified by their prompt, so rewording a prompt loses its result.
-const statusOf = (q) => progress[quiz.id]?.[q.prompt];
+// Questions are identified by their prompt, so rewording a prompt loses its answer.
+const savedOf = (q) => progress[quiz.id]?.[q.prompt];
 
-function setStatus(q, status) {
+// Save the picked option keys for a question, or clear its answer with null.
+function saveAnswer(q, selected) {
   progress[quiz.id] ??= {};
-  progress[quiz.id][q.prompt] = status;
-  saveProgress(PROGRESS_URL, { quiz: quiz.id, question: q.prompt, status });
+  if (selected) progress[quiz.id][q.prompt] = selected;
+  else delete progress[quiz.id][q.prompt];
+  if (!Object.keys(progress[quiz.id]).length) delete progress[quiz.id];
+  saveProgress(PROGRESS_URL, { quiz: quiz.id, question: q.prompt, selected: selected ?? null });
 }
 
-function savedCounts() {
+// { correct, incorrect } over the given question positions.
+function countResults(positions) {
   const counts = { correct: 0, incorrect: 0 };
-  for (const q of quiz.questions) {
-    const s = statusOf(q);
-    if (s in counts) counts[s]++;
-  }
-  return counts;
-}
-
-// This round's results: { correct, incorrect } over the questions checked so far.
-function roundCounts() {
-  const counts = { correct: 0, incorrect: 0 };
-  for (const n of order) {
+  for (const n of positions) {
     const r = resultOf(n);
     if (r) counts[r]++;
   }
   return counts;
 }
 
+const savedCounts = () => countResults(quiz.questions.keys());
+
 // ---- Answers ----
 const isMulti = (q) => q.correct.length > 1;
-const answerOf = (n) => answers.get(n) ?? { selected: new Set(), checked: false };
 
-// "correct" / "incorrect" once a question has been checked this round, otherwise undefined.
-function resultOf(n) {
-  const a = answers.get(n);
-  if (!a?.checked) return undefined;
-  const q = quiz.questions[n];
-  const right = a.selected.size === q.correct.length && q.correct.every((k) => a.selected.has(k));
-  return right ? "correct" : "incorrect";
+// "correct" / "incorrect" from the saved answer, otherwise undefined.
+const resultOf = (n) => quizResult(quiz.questions[n], savedOf(quiz.questions[n]));
+
+// A question is checked once its picks are saved.
+function answerOf(n) {
+  const saved = savedOf(quiz.questions[n]);
+  if (Array.isArray(saved)) return { selected: new Set(saved), checked: true };
+  return { selected: drafts.get(n) ?? new Set(), checked: false };
 }
+
+// Where a round starts: the first question in `order` without saved picks (or the results).
+const firstUnanswered = () => {
+  const i = order.findIndex((n) => !answerOf(n).checked);
+  return i === -1 ? order.length : i;
+};
 
 // "B", "A and C", "A, C and D"
 function listKeys(keys) {
@@ -95,10 +100,11 @@ function toggleOption(key) {
   const q = quiz.questions[n];
   const a = answerOf(n);
   if (a.checked || !q.options.some((o) => o.key === key)) return;
-  if (!isMulti(q)) a.selected = new Set([key]);
-  else if (a.selected.has(key)) a.selected.delete(key);
-  else a.selected.add(key);
-  answers.set(n, a);
+  const picks = new Set(a.selected);
+  if (!isMulti(q)) picks.clear();
+  if (picks.has(key)) picks.delete(key);
+  else picks.add(key);
+  drafts.set(n, picks);
   render();
 }
 
@@ -106,12 +112,10 @@ function check() {
   const n = order[index];
   const a = answerOf(n);
   if (a.checked || !a.selected.size) return;
-  a.checked = true;
-  answers.set(n, a);
-  const result = resultOf(n);
-  setStatus(quiz.questions[n], result);
+  drafts.delete(n);
+  saveAnswer(quiz.questions[n], [...a.selected].sort());
   render();
-  if (result === "correct") pulse($("question-card"));
+  if (resultOf(n) === "correct") pulse($("question-card"));
   else shake($("options"));
 }
 
@@ -124,7 +128,7 @@ function primaryAction() {
 }
 
 // ---- Segmented progress bar ----
-// Segments show this round's result for each question (green / red), grey if not answered yet.
+// Segments show each question's saved result (green / red), grey if not answered yet.
 function segmentColor(i) {
   const result = resultOf(order[i]);
   if (result) return SEGMENT_COLORS[result];
@@ -232,7 +236,7 @@ function render() {
   const saved = savedCounts();
   const unanswered = quiz.questions.length - saved.correct - saved.incorrect;
   $("quiz-counts").textContent = `${saved.correct} correct · ${saved.incorrect} incorrect · ${unanswered} not answered yet`;
-  const round = roundCounts();
+  const round = countResults(order);
   $("score").textContent = order.length ? `${round.correct} correct · ${round.incorrect} incorrect` : "";
   renderBar();
 
@@ -250,7 +254,7 @@ function render() {
   $("question-hint").textContent = isMulti(q) ? "Select all that apply" : "Choose one";
   setRichText($("question-prompt"), q.prompt);
   renderOptions(q, a);
-  renderFeedback(q, resultOf(n));
+  renderFeedback(q, a.checked ? resultOf(n) : undefined);
 
   const checkBtn = $("check-btn");
   checkBtn.textContent = checkButtonLabel(a);
@@ -314,10 +318,10 @@ function finish() {
   showWith("fade");
 }
 
-// Start a new round from the first question in `order`.
-function restartRound() {
-  index = 0;
-  answers = new Map();
+// Start a round through `order` at the first unanswered question (or the results).
+function startRound() {
+  index = firstUnanswered();
+  drafts = new Map();
   showWith("fade");
 }
 
@@ -327,17 +331,30 @@ function setFilter(value) {
   highlightFilter(filter);
   order = quiz.questions
     .map((_, n) => n)
-    .filter((n) => filter === "all" || statusOf(quiz.questions[n]) !== "correct");
-  restartRound();
+    .filter((n) => filter === "all" || resultOf(n) !== "correct");
+  startRound();
 }
 
+// With every question answered, shuffling starts from the first one to review them.
 function shuffle() {
   shuffleInPlace(order);
-  restartRound();
+  drafts = new Map();
+  index = firstUnanswered();
+  if (index >= order.length) index = 0;
+  showWith("fade");
 }
 
+// Clear the answers to the questions answered wrong, then ask every question not correct yet.
+function retryMissed() {
+  quiz.questions.forEach((q, n) => {
+    if (resultOf(n) === "incorrect") saveAnswer(q, null);
+  });
+  setFilter("missed");
+}
+
+// Clear every answer for this quiz. Also used by "Restart quiz", since answers are saved.
 function resetQuiz() {
-  if (!confirm(`Reset all progress for "${quiz.title}"?`)) return;
+  if (!confirm(`Clear all answers for "${quiz.title}" and start over?`)) return;
   delete progress[quiz.id];
   saveProgress(PROGRESS_URL, { quiz: quiz.id, reset: true });
   setFilter("all");
@@ -350,8 +367,8 @@ $("prev-btn").addEventListener("click", () => go(-1));
 $("next-btn").addEventListener("click", () => go(1));
 $("shuffle-btn").addEventListener("click", shuffle);
 $("review-btn").addEventListener("click", () => jumpTo(0, true));
-$("retry-btn").addEventListener("click", () => setFilter("missed"));
-$("restart-btn").addEventListener("click", () => setFilter("all"));
+$("retry-btn").addEventListener("click", retryMissed);
+$("restart-btn").addEventListener("click", resetQuiz);
 $("reset-btn").addEventListener("click", resetQuiz);
 
 // Keyboard shortcuts (ignored with Ctrl / Cmd / Alt held).
@@ -387,5 +404,4 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-setFilter("all");
 loadProgress();

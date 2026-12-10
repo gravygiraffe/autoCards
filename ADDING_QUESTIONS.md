@@ -39,7 +39,7 @@ All json files should follow this schema:
 - `correct` is a list of the correct option letters, and every letter in it must be one of the question's options
 - Every `prompt` in a quiz must be unique
 
-The file name and the prompt of each question are used to save the user's results in `questions/progress.json`, so avoid renaming quiz files or rewording existing prompts unless asked to. Don't name a quiz `progress.json`, and don't edit or delete `questions/progress.json`.
+The file name and the prompt of each question are used to save the user's results in `questions/progress.json`, so avoid renaming quiz files or rewording existing prompts unless asked to. The user's answers are saved as option letters, so also avoid reordering the options of existing questions. Don't name a quiz `progress.json`, and don't edit or delete `questions/progress.json`.
 
 ### Math (LaTeX)
 Prompts and options can contain LaTeX, which is rendered with KaTeX:

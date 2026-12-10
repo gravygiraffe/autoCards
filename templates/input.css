@@ -71,8 +71,11 @@
   }
 
   /* ---- Home page ---- */
-  .section-toggle {
-    @apply flex cursor-pointer items-center gap-1 rounded-md text-lg font-semibold text-slate-600 hover:text-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-neutral-400 dark:hover:text-neutral-200 dark:focus-visible:ring-neutral-400;
+  .section-title {
+    @apply mb-4 text-lg font-semibold text-slate-600 dark:text-neutral-400;
+  }
+  .section-divider {
+    @apply my-8 border-slate-300 dark:border-neutral-700;
   }
   /* Month dropdowns inside each section, built from each item's date */
   .month-group + .month-group {
@@ -85,13 +88,13 @@
     @apply ml-1 rounded-full bg-slate-200 px-2 py-0.5 text-xs font-medium tracking-normal text-slate-600 dark:bg-neutral-800 dark:text-neutral-300;
   }
   .tile-grid {
-    @apply grid gap-3 sm:grid-cols-2 sm:gap-4;
+    @apply grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4;
   }
   .tile {
     @apply block rounded-xl bg-white p-4 shadow transition hover:-translate-y-0.5 hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 sm:p-5 dark:bg-neutral-800 dark:shadow-black/30 dark:focus-visible:ring-neutral-400;
   }
   .tile-title {
-    @apply block text-lg font-semibold wrap-break-word sm:text-xl;
+    @apply block truncate text-lg font-semibold sm:text-xl;
   }
   .tile-meta {
     @apply mt-2 flex justify-between gap-2 text-sm text-slate-500 dark:text-neutral-400;

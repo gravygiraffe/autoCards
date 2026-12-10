@@ -42,12 +42,11 @@ TAILWIND_VERSION = "v4.3.3"
 
 # Progress lives next to the decks and quizzes, so it's skipped when loading them.
 # Cards:   {"<deck id>": {"<card front>": "got" | "learning"}}
-# Quizzes: {"<quiz id>": {"<question prompt>": "correct" | "incorrect"}}
+# Quizzes: {"<quiz id>": {"<question prompt>": ["a", "c"]}}  (the option keys picked)
 CARD_PROGRESS = CARDS_DIR / "progress.json"
 QUIZ_PROGRESS = QUESTIONS_DIR / "progress.json"
 LAST_OPENED = ROOT / "last_opened.json"
 CARD_STATUSES = {"got", "learning"}
-QUIZ_STATUSES = {"correct", "incorrect"}
 
 app = Flask(__name__, template_folder=TEMPLATES_DIR, static_folder=STATIC_DIR)
 
@@ -160,14 +159,30 @@ def save_progress(path, data):
     os.replace(tmp, path)
 
 
-def apply_update(data, update, group_key, item_key, statuses):
+def card_status(value):
+    if value not in CARD_STATUSES:
+        raise ValueError(f"'status' must be one of {sorted(CARD_STATUSES)} or null")
+    return value
+
+
+def quiz_selection(value):
+    keys = set(OPTION_KEYS)
+    if not isinstance(value, list) or not value or any(not isinstance(k, str) or k not in keys for k in value):
+        raise ValueError(f"'selected' must be a non-empty list of option keys ({', '.join(OPTION_KEYS)}) or null")
+    return sorted(set(value))
+
+
+def apply_update(data, update, group_key, item_key, value_key, validate):
     """Apply one change sent by a page to the progress data (in place).
 
-    For cards (group_key "deck", item_key "card"):
+    For cards (group_key "deck", item_key "card", value_key "status"):
       {"deck": id, "card": front, "status": "got" | "learning"}  marks a card
       {"deck": id, "card": front, "status": null}                clears a card's mark
       {"deck": id, "reset": true}                                clears the whole deck
-    Quizzes use "quiz" / "question" / "correct" | "incorrect" the same way.
+    For quizzes (group_key "quiz", item_key "question", value_key "selected"):
+      {"quiz": id, "question": prompt, "selected": ["a", "c"]}   saves the picked options
+      {"quiz": id, "question": prompt, "selected": null}         clears a question's answer
+      {"quiz": id, "reset": true}                                clears the whole quiz
     """
     group = update.get(group_key)
     if not isinstance(group, str):
@@ -178,16 +193,16 @@ def apply_update(data, update, group_key, item_key, statuses):
         return
 
     item = update.get(item_key)
-    status = update.get("status")
+    value = update.get(value_key)
     if not isinstance(item, str):
         raise ValueError(f"'{item_key}' must be a string")
-    if status is not None and status not in statuses:
-        raise ValueError(f"'status' must be one of {sorted(statuses)} or null")
+    if value is not None:
+        value = validate(value)
 
     if not isinstance(data.get(group), dict):
         data[group] = {}
-    if status:
-        data[group][item] = status
+    if value:
+        data[group][item] = value
     else:
         data[group].pop(item, None)
     # Don't leave empty groups behind in the file.
@@ -195,7 +210,7 @@ def apply_update(data, update, group_key, item_key, statuses):
         del data[group]
 
 
-def progress_endpoints(path, group_key, item_key, statuses):
+def progress_endpoints(path, group_key, item_key, value_key, validate):
     """Return GET and POST handlers for one progress file."""
 
     def get():
@@ -211,7 +226,7 @@ def progress_endpoints(path, group_key, item_key, statuses):
         with progress_lock:
             data = load_progress(path)
             try:
-                apply_update(data, update, group_key, item_key, statuses)
+                apply_update(data, update, group_key, item_key, value_key, validate)
             except ValueError as e:
                 abort(400, str(e))
             save_progress(path, data)
@@ -318,8 +333,8 @@ def quiz():
     return render_template("quiz.html", quiz=found)
 
 
-card_get, card_post = progress_endpoints(CARD_PROGRESS, "deck", "card", CARD_STATUSES)
-quiz_get, quiz_post = progress_endpoints(QUIZ_PROGRESS, "quiz", "question", QUIZ_STATUSES)
+card_get, card_post = progress_endpoints(CARD_PROGRESS, "deck", "card", "status", card_status)
+quiz_get, quiz_post = progress_endpoints(QUIZ_PROGRESS, "quiz", "question", "selected", quiz_selection)
 app.add_url_rule("/api/progress", "get_progress", card_get, methods=["GET"])
 app.add_url_rule("/api/progress", "update_progress", card_post, methods=["POST"])
 app.add_url_rule("/api/quiz-progress", "get_quiz_progress", quiz_get, methods=["GET"])

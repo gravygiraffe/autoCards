@@ -37,19 +37,20 @@ async function renderQuizStats() {
   }
   $$(".quiz-link").forEach((link) => {
     const quiz = QUIZZES[Number(link.dataset.quiz)];
-    const results = progress[quiz.id] ?? {};
+    const answers = progress[quiz.id] ?? {};
     let correct = 0;
     let incorrect = 0;
     for (const q of quiz.questions) {
-      if (results[q.prompt] === "correct") correct++;
-      else if (results[q.prompt] === "incorrect") incorrect++;
+      const result = quizResult(q, answers[q.prompt]);
+      if (result === "correct") correct++;
+      else if (result === "incorrect") incorrect++;
     }
     fillStats(link, quiz.questions.length, correct, incorrect, `${correct} correct · ${incorrect} incorrect`);
   });
 }
 
-// Collapsible Flashcards / Quizzes sections, and the month dropdowns inside them.
-// Collapsed state is remembered per section and per month. Until a month is toggled,
+// Collapsible month dropdowns inside the Flashcards / Quizzes sections.
+// Collapsed state is remembered per month. Until a month is toggled,
 // only the newest month starts open (data-default-collapsed is set by the template).
 function setCollapsed(btn, collapsed) {
   btn.setAttribute("aria-expanded", String(!collapsed));
@@ -57,7 +58,7 @@ function setCollapsed(btn, collapsed) {
   $(btn.getAttribute("aria-controls")).hidden = collapsed;
 }
 
-$$(".section-toggle, .month-toggle").forEach((btn) => {
+$$(".month-toggle").forEach((btn) => {
   const key = `collapsed-${btn.dataset.section}`;
   setCollapsed(btn, (localStorage.getItem(key) ?? btn.dataset.defaultCollapsed) === "1");
   btn.addEventListener("click", () => {
