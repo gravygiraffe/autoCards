@@ -223,6 +223,13 @@ function renderFeedback(q, result) {
     const answer = isMulti(q) ? "the answers are" : "the answer is";
     feedback.textContent = `Not quite \u2014 ${answer} ${listKeys(q.correct)}.`;
   }
+
+  // The explanation of the correct answer, once the question is checked.
+  const explanation = $("explanation");
+  const show = Boolean(result && q.explanation);
+  explanation.classList.toggle("hidden", !show);
+  if (show) setRichText(explanation, q.explanation);
+  else explanation.replaceChildren();
 }
 
 function checkButtonLabel(a) {

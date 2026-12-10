@@ -66,7 +66,8 @@ Files with mistakes, such as invalid JSON, are skipped and the server prints a w
             "b": "option",
             "c": "option",
             "d": "option",
-            "correct": ["b"]
+            "correct": ["b"],
+            "explanation": "Why b is correct"
         },
         {
             "prompt": "Question with more than one answer",
@@ -74,13 +75,15 @@ Files with mistakes, such as invalid JSON, are skipped and the server prints a w
             "b": "option",
             "c": "option",
             "d": "option",
-            "correct": ["a", "c"]
+            "correct": ["a", "c"],
+            "explanation": "Why a and c are correct"
         }
     ]
 }
 ```
 - Each question needs at least two options, using the letters `a` through `j`
 - `correct` lists the letters of the correct options. With more than one, the quiz says "Select all that apply" and you have to pick exactly the correct ones
+- `explanation` is optional. It's shown under the options once you check your answer, and can contain LaTeX
 - Every prompt must be unique within a quiz, because progress is saved by the prompt
 
 ### LaTeX

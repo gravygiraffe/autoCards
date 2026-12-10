@@ -109,8 +109,9 @@ OPTION_KEYS = "abcdefghij"
 
 
 def normalize_question(raw):
-    """Turn {"prompt", "a", "b", ..., "correct": [...]} into
-    {"prompt", "options": [{"key", "text"}, ...], "correct": [keys]}."""
+    """Turn {"prompt", "a", "b", ..., "correct": [...], "explanation"?} into
+    {"prompt", "options": [{"key", "text"}, ...], "correct": [keys], "explanation"}.
+    The explanation is optional and is "" when missing."""
     if not isinstance(raw, dict):
         raise ValueError("each question must be an object")
     prompt = str(raw.get("prompt", "")).strip()
@@ -126,7 +127,15 @@ def normalize_question(raw):
     correct = [str(c).lower() for c in correct]
     if not correct or any(c not in keys for c in correct):
         raise ValueError(f"question {prompt!r} has a missing or invalid 'correct' list")
-    return {"prompt": prompt, "options": options, "correct": sorted(set(correct))}
+    explanation = raw.get("explanation", "")
+    if not isinstance(explanation, str):
+        raise ValueError(f"question {prompt!r} has an 'explanation' that isn't a string")
+    return {
+        "prompt": prompt,
+        "options": options,
+        "correct": sorted(set(correct)),
+        "explanation": explanation.strip(),
+    }
 
 
 def load_quizzes():
