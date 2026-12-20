@@ -187,8 +187,18 @@ function renderOptions(q, a) {
       mark.textContent = state === "missed" && !multi ? "Correct answer" : OPTION_MARKS[state];
       btn.append(mark);
     }
+    // A graph goes on its own line under the letter and text (see .option[data-graph]).
+    if (o.graph) {
+      btn.dataset.graph = "";
+      const graph = document.createElement("div");
+      graph.className = "graph option-graph";
+      btn.append(graph);
+      renderGraph(graph, o.graph);
+    }
     return btn;
   });
+  // Graph options sit side by side on wider screens so they aren't too tall.
+  $("options").classList.toggle("sm:grid-cols-2", q.options.some((o) => o.graph));
   $("options").replaceChildren(...buttons);
 }
 
@@ -260,6 +270,10 @@ function render() {
   $("question-label").textContent = `Question ${index + 1}`;
   $("question-hint").textContent = isMulti(q) ? "Select all that apply" : "Choose one";
   setRichText($("question-prompt"), q.prompt);
+  const graph = $("question-graph");
+  graph.classList.toggle("hidden", !q.graph);
+  if (q.graph) renderGraph(graph, q.graph);
+  else clearGraph(graph);
   renderOptions(q, a);
   renderFeedback(q, a.checked ? resultOf(n) : undefined);
 

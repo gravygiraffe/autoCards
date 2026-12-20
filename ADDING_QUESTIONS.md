@@ -55,4 +55,61 @@ Because the file is JSON, every backslash in LaTeX must be doubled: write `\\fra
 
 Inline fractions are drawn small, as in normal LaTeX. Use `\\dfrac` for full-size ones, which is usually better for answer options. If the LaTeX has a mistake, the question shows it in red instead of the math, so check any math-heavy quiz in the browser. Only use math where it helps; don't wrap ordinary numbers or words in `$`.
 
-If a quiz file has a mistake (bad JSON, a missing prompt, a `correct` letter that isn't an option, or an `explanation` that isn't a string), the server skips it and prints a warning saying why, so check the server output if a quiz doesn't show up.
+### Graphs of functions
+A question can show a graph under its prompt, and each option can show a graph too. Add a `"graph"` to the question, or write the option as an object with a `"text"` and/or a `"graph"` instead of a string:
+```
+{
+    "prompt": "Which function is graphed below?",
+    "graph": "1/(x-2)",
+    "a": "$\\dfrac{1}{x-2}$",
+    "b": "$\\dfrac{1}{x+2}$",
+    "c": "$x - 2$",
+    "d": "$\\ln(x-2)$",
+    "correct": ["a"],
+    "explanation": "..."
+},
+{
+    "prompt": "Which graph shows $f(x) = \\dfrac{1}{x^2 - 4}$?",
+    "a": {"graph": "1/(x^2-4)"},
+    "b": {"graph": "1/(x^2+4)"},
+    "c": {"graph": "x/(x^2-4)"},
+    "d": {"text": "None of these", "graph": "-1/(x^2-4)"},
+    "correct": ["a"],
+    "explanation": "..."
+}
+```
+
+A graph is any of:
+- One function: `"graph": "x^2"`
+- A list of functions drawn together: `"graph": ["sin(x)", "cos(x)"]`
+- An object with more settings:
+```
+"graph": {
+    "functions": [
+        "x^2",
+        {"fn": "1/x", "label": "$\\frac{1}{x}$", "domain": [0, 10]}
+    ],
+    "x": [-6.2832, 6.2832],
+    "y": [-3, 3],
+    "pi_ticks": true
+}
+```
+  - `functions`: a list of functions. Each is a string, or an object with `fn` (the function), an optional `label` (shown in a legend under the graph, and can contain LaTeX) and an optional `domain` (`[low, high]`, to only draw that part)
+  - `x`: the x range as `[low, high]`. Defaults to `[-10, 10]`
+  - `y`: the y range. If you leave it out, it's chosen to fit the functions. The automatic range cuts off asymptotes but not fast-growing functions like $e^x$. When one function's values are much larger than another's, set `y` so both are visible
+  - `pi_ticks`: `true` labels the x axis in multiples of π (`π/2`, `π`, ...). Use it for trig functions
+
+The functions are written in plain math notation, not LaTeX, and use `x` as the variable:
+- `+ - * / ^` and parentheses. `**` also works for powers, and `-x^2` means `-(x^2)`
+- Multiplication can be implied: `2x`, `3(x+1)`, `(x+1)(x-1)`, `x sin(x)`
+- `|x|` or `abs(x)` for absolute value
+- Constants: `pi` (or `π`), `e`
+- Functions (always with parentheses, like `sin(x)`, not `sin x`): `sin cos tan sec csc cot asin acos atan sinh cosh tanh exp ln log log2 sqrt cbrt abs floor ceil round sign min max`. Trig uses radians, `log` is base 10, and `ln` is the natural log
+- Write powers of functions as `sin(x)^2`, not `sin^2(x)`. Odd roots of negative numbers work: `x^(1/3)` is drawn for negative x too
+- An optional `y =` or `f(x) =` at the start is ignored
+
+Asymptotes, holes and jumps (like `1/(x-2)`, `tan(x)`, `floor(x)`) are detected and drawn without false vertical lines, and functions that only exist on part of the range (like `sqrt(x)` or `ln(x)`) are drawn up to the edge of their domain. If a function has a mistake, the graph shows an error in red instead of that function, so check graph-heavy quizzes in the browser.
+
+When the options are graphs, they're shown two to a row, so keep them simple and give them the same `x` range so they're easy to compare. Don't add a `label` to option graphs if it would give the answer away.
+
+If a quiz file has a mistake (bad JSON, a missing prompt, a `correct` letter that isn't an option, an `explanation` that isn't a string, or a `graph` with a missing function, a misspelled key or a bad range), the server skips it and prints a warning saying why, so check the server output if a quiz doesn't show up.

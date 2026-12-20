@@ -226,6 +226,54 @@
   .option[data-state="wrong"] .option-letter {
     @apply bg-red-500 text-white;
   }
+  /* Answer options with a graph put it on its own line under the letter and text */
+  .option[data-graph] {
+    @apply flex-wrap;
+  }
+  .option-graph {
+    @apply basis-full;
+  }
+
+  /*
+    Function graphs, drawn by renderGraph() in graph.js. The grid, axes and tick labels use
+    the text color, so they also fit the colored answer states. Line colors are in graph.js.
+  */
+  .graph {
+    @apply w-full;
+  }
+  .graph svg {
+    @apply block;
+  }
+  .graph-grid {
+    @apply stroke-current opacity-10;
+  }
+  .graph-axis {
+    @apply stroke-current opacity-50;
+  }
+  .graph-frame {
+    @apply fill-none stroke-current opacity-20;
+  }
+  .graph-tick {
+    @apply fill-current text-[11px] font-normal tabular-nums opacity-60;
+  }
+  .graph-line {
+    @apply fill-none stroke-2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .graph-legend {
+    @apply mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm font-normal;
+  }
+  .graph-legend-item {
+    @apply flex items-center gap-1.5;
+  }
+  .graph-swatch {
+    @apply h-1 w-5 shrink-0 rounded-full;
+  }
+  .graph-error {
+    @apply mt-2 text-center text-sm font-normal text-red-600 dark:text-red-400;
+  }
+
   /* "Correct!" / "Not quite" under the answers; quiz.js sets data-result */
   .feedback[data-result="correct"] {
     @apply text-emerald-700 dark:text-emerald-300;

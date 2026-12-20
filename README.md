@@ -5,6 +5,7 @@ Yet another flashcard app, but as a friend said, "Why not use Quizlet? Oh wait, 
 - Create both flashcards and multiple choice quizzes
 - Every JSON file in `cards/` becomes a flashcard deck and every JSON file in `questions/` becomes a quiz. Files are reread on every page load, so new or edited decks and quizzes show up when you refresh, with no server restart needed
 - LaTeX support using KaTeX (bundled, so it works offline)
+- Graphs of functions in quiz questions and answer options
 - Progress is saved to `cards/progress.json` and `questions/progress.json`
   - Flashcards: turn on "Track learning" to sort cards into "Got it" and "Still learning" by swiping, then study only the cards you don't know yet
   - Quizzes: the options you picked for each question are saved, so you can leave and pick up where you left off, and you can retry only the ones you got wrong
@@ -85,6 +86,21 @@ Files with mistakes, such as invalid JSON, are skipped and the server prints a w
 - `correct` lists the letters of the correct options. With more than one, the quiz says "Select all that apply" and you have to pick exactly the correct ones
 - `explanation` is optional. It's shown under the options once you check your answer, and can contain LaTeX
 - Every prompt must be unique within a quiz, because progress is saved by the prompt
+- A question can have a `"graph"` drawn under the prompt, and an option can be `{"text": ..., "graph": ...}` instead of a string to show a graph in its answer box (see below)
+
+### Graphs (quizzes only)
+```
+"graph": "1/(x-2)"
+"graph": ["sin(x)", "cos(x)"]
+"graph": {
+    "functions": ["x^2", {"fn": "1/x", "label": "$\\frac{1}{x}$", "domain": [0, 10]}],
+    "x": [-10, 10],
+    "y": [-5, 5],
+    "pi_ticks": false
+}
+```
+- Functions are written in plain math notation, like `2x^2 - 3x`, `sin(x)/x`, `|x|` or `ln(x-1)`, and are parsed and drawn as SVG by `static/graph.js`. `ADDING_QUESTIONS.md` lists everything they support
+- `x` defaults to `[-10, 10]`. Without `y`, the range is chosen to fit the functions while cutting off asymptotes
 
 ### LaTeX
 Use `$...$` for inline math and `$$...$$` for display math. Because the files are JSON, every backslash has to be doubled (eg. `"$\\frac{1}{2}$"` not `"$\frac{1}{2}$"`).

@@ -17,6 +17,7 @@ static/style.css, which Tailwind generates from the templates and scripts on sta
 
 import argparse
 import json
+import math
 import os
 import sys
 import threading
@@ -62,11 +63,11 @@ def normalize_cards(raw):
     if isinstance(raw, dict):
         return [{"front": str(f), "back": str(b)} for f, b in raw.items()]
     if isinstance(raw, list):
-        return [
-            {"front": str(c.get("front", "")), "back": str(c.get("back", ""))}
-            for c in raw
-            if isinstance(c, dict)
-        ]
+        cards = []
+        for card in raw:
+            if isinstance(card, dict):
+                cards.append({"front": str(card.get("front", "")), "back": str(card.get("back", ""))})
+        return cards
     raise ValueError("'cards' must be an object or a list")
 
 
@@ -106,32 +107,207 @@ def load_decks():
 # ---- Quizzes ----
 
 OPTION_KEYS = "abcdefghij"
+DEFAULT_GRAPH_X = [-10.0, 10.0]
+GRAPH_KEYS = {"functions", "x", "y", "pi_ticks"}
+GRAPH_FUNCTION_KEYS = {"fn", "label", "domain"}
+
+
+def is_number(value):
+    """True for a finite int or float. Booleans don't count, even though Python treats them as ints."""
+    if isinstance(value, bool):
+        return False
+    if not isinstance(value, (int, float)):
+        return False
+    return math.isfinite(value)
+
+
+def number_pair(value, where):
+    """Check a [low, high] range, like [-10, 10], and return it as two floats."""
+    error = ValueError(f"{where} must be [low, high], two numbers with low < high")
+    if not isinstance(value, list) or len(value) != 2:
+        raise error
+    low, high = value
+    if not is_number(low) or not is_number(high):
+        raise error
+    if low >= high:
+        raise error
+    return [float(low), float(high)]
+
+
+def normalize_graph_function(raw, where):
+    """Check one function of a graph and fill in its defaults.
+
+    It can be written as just the expression:
+        "x^2"
+    or as an object with an optional label and domain:
+        {"fn": "x^2", "label": "f(x)", "domain": [0, 5]}
+
+    Either way it comes out as {"fn": ..., "label": ..., "domain": ...}, where "label"
+    is "" and "domain" is None (draw it across the whole x range) when they're missing.
+    """
+    # The short form is the same as an object with only "fn".
+    if isinstance(raw, str):
+        raw = {"fn": raw}
+    if not isinstance(raw, dict):
+        raise ValueError(f"{where} has a function that isn't a string or an object")
+
+    unknown = set(raw) - GRAPH_FUNCTION_KEYS
+    if unknown:
+        raise ValueError(f"{where} has a function with unknown keys {sorted(unknown)}")
+
+    fn = raw.get("fn")
+    if not isinstance(fn, str) or not fn.strip():
+        raise ValueError(f"{where} has a function without an 'fn' expression")
+
+    label = raw.get("label", "")
+    if not isinstance(label, str):
+        raise ValueError(f"{where} has a function 'label' that isn't a string")
+
+    domain = raw.get("domain")
+    if domain is not None:
+        domain = number_pair(domain, f"{where} 'domain'")
+
+    return {"fn": fn.strip(), "label": label.strip(), "domain": domain}
+
+
+def normalize_graph(raw, where):
+    """Check the "graph" of a question or option and fill in its defaults.
+
+    A graph can be written in three ways:
+        "x^2"                     a single function
+        ["x^2", "sin(x)"]         several functions
+        {"functions": ..., "x": [-5, 5], "y": [-2, 2], "pi_ticks": true}
+                                  functions plus settings (only "functions" is required)
+
+    Each function can be a string or an object (see normalize_graph_function).
+    Whichever way it's written, the graph comes out as:
+        {
+            "functions": [{"fn": ..., "label": ..., "domain": ...}, ...],
+            "x": [low, high],           # [-10, 10] if missing
+            "y": [low, high] or None,   # None lets static/graph.js pick a range that fits
+            "pi_ticks": True or False,  # False if missing
+        }
+
+    Only the structure is checked here. The expressions themselves are parsed by
+    static/graph.js, which shows any mistakes in red on the page.
+    """
+    # The two short forms are the same as an object with only "functions".
+    if isinstance(raw, (str, list)):
+        raw = {"functions": raw}
+    if not isinstance(raw, dict):
+        raise ValueError(f"{where} has a 'graph' that isn't a string, list or object")
+
+    unknown = set(raw) - GRAPH_KEYS
+    if unknown:
+        raise ValueError(f"{where} has a 'graph' with unknown keys {sorted(unknown)}")
+
+    # "functions" may also be a single function that isn't wrapped in a list.
+    functions = raw.get("functions")
+    if isinstance(functions, (str, dict)):
+        functions = [functions]
+    if not isinstance(functions, list) or len(functions) == 0:
+        raise ValueError(f"{where} has a 'graph' without any functions")
+    functions = [normalize_graph_function(f, where) for f in functions]
+
+    if "x" in raw:
+        x_range = number_pair(raw["x"], f"{where} graph 'x'")
+    else:
+        x_range = DEFAULT_GRAPH_X
+
+    if "y" in raw:
+        y_range = number_pair(raw["y"], f"{where} graph 'y'")
+    else:
+        y_range = None
+
+    pi_ticks = raw.get("pi_ticks", False)
+    if not isinstance(pi_ticks, bool):
+        raise ValueError(f"{where} has a 'pi_ticks' that isn't true or false")
+
+    return {"functions": functions, "x": x_range, "y": y_range, "pi_ticks": pi_ticks}
+
+
+def normalize_option(key, raw, prompt):
+    """Check one answer option of a question.
+
+    It can be plain text:
+        "Paris"
+    or an object with text, a graph, or both:
+        {"text": "This one", "graph": "x^2"}
+
+    Either way it comes out as {"key": "a", "text": ..., "graph": ...}, where
+    "graph" is None when there isn't one.
+    """
+    if not isinstance(raw, dict):
+        return {"key": key, "text": str(raw), "graph": None}
+
+    where = f"question {prompt!r} option {key!r}"
+    unknown = set(raw) - {"text", "graph"}
+    if unknown:
+        raise ValueError(f"{where} has unknown keys {sorted(unknown)}")
+
+    text = raw.get("text", "")
+    if not isinstance(text, str):
+        raise ValueError(f"{where} has a 'text' that isn't a string")
+
+    graph = None
+    if "graph" in raw:
+        graph = normalize_graph(raw["graph"], where)
+
+    if not text.strip() and graph is None:
+        raise ValueError(f"{where} needs a 'text' or a 'graph'")
+    return {"key": key, "text": text, "graph": graph}
 
 
 def normalize_question(raw):
-    """Turn {"prompt", "a", "b", ..., "correct": [...], "explanation"?} into
-    {"prompt", "options": [{"key", "text"}, ...], "correct": [keys], "explanation"}.
-    The explanation is optional and is "" when missing."""
+    """Check one quiz question and fill in its defaults.
+
+    A question is written as:
+        {"prompt": ..., "graph": ..., "a": ..., "b": ..., ..., "correct": ["a"], "explanation": ...}
+    where "graph" and "explanation" are optional, the options use the keys a to j,
+    and "correct" may also be a single key like "a".
+
+    It comes out as:
+        {
+            "prompt": ...,
+            "graph": ... or None,
+            "options": [{"key": "a", "text": ..., "graph": ...}, ...],
+            "correct": ["a", ...],   # sorted, lowercase, no repeats
+            "explanation": ...,      # "" if missing
+        }
+    """
     if not isinstance(raw, dict):
         raise ValueError("each question must be an object")
+
     prompt = str(raw.get("prompt", "")).strip()
     if not prompt:
         raise ValueError("every question needs a 'prompt'")
-    options = [{"key": k, "text": str(raw[k])} for k in OPTION_KEYS if k in raw]
+
+    graph = None
+    if "graph" in raw:
+        graph = normalize_graph(raw["graph"], f"question {prompt!r}")
+
+    options = []
+    for key in OPTION_KEYS:
+        if key in raw:
+            options.append(normalize_option(key, raw[key], prompt))
     if len(options) < 2:
         raise ValueError(f"question {prompt!r} needs at least two options")
+
     correct = raw.get("correct", [])
     if isinstance(correct, str):
         correct = [correct]
-    keys = {o["key"] for o in options}
     correct = [str(c).lower() for c in correct]
-    if not correct or any(c not in keys for c in correct):
+    option_keys = {option["key"] for option in options}
+    if not correct or not set(correct) <= option_keys:
         raise ValueError(f"question {prompt!r} has a missing or invalid 'correct' list")
+
     explanation = raw.get("explanation", "")
     if not isinstance(explanation, str):
         raise ValueError(f"question {prompt!r} has an 'explanation' that isn't a string")
+
     return {
         "prompt": prompt,
+        "graph": graph,
         "options": options,
         "correct": sorted(set(correct)),
         "explanation": explanation.strip(),
@@ -175,9 +351,13 @@ def card_status(value):
 
 
 def quiz_selection(value):
-    keys = set(OPTION_KEYS)
-    if not isinstance(value, list) or not value or any(not isinstance(k, str) or k not in keys for k in value):
-        raise ValueError(f"'selected' must be a non-empty list of option keys ({', '.join(OPTION_KEYS)}) or null")
+    error = ValueError(f"'selected' must be a non-empty list of option keys ({', '.join(OPTION_KEYS)}) or null")
+    if not isinstance(value, list) or len(value) == 0:
+        raise error
+    for key in value:
+        # list() so that "" or "ab" don't count as being "in" the string "abcdefghij".
+        if not isinstance(key, str) or key not in list(OPTION_KEYS):
+            raise error
     return sorted(set(value))
 
 
@@ -219,29 +399,27 @@ def apply_update(data, update, group_key, item_key, value_key, validate):
         del data[group]
 
 
-def progress_endpoints(path, group_key, item_key, value_key, validate):
-    """Return GET and POST handlers for one progress file."""
+def read_progress_response(path):
+    """Send a progress file to the page."""
+    with progress_lock:
+        return jsonify(load_progress(path))
 
-    def get():
-        with progress_lock:
-            return jsonify(load_progress(path))
 
-    def post():
-        # Pages send one small change per mark (rather than all of their progress)
-        # so that two open tabs or devices don't overwrite each other's marks.
-        update = request.get_json(silent=True)
-        if not isinstance(update, dict):
-            abort(400, "body must be a JSON object")
-        with progress_lock:
-            data = load_progress(path)
-            try:
-                apply_update(data, update, group_key, item_key, value_key, validate)
-            except ValueError as e:
-                abort(400, str(e))
-            save_progress(path, data)
-        return jsonify(data)
-
-    return get, post
+def update_progress_response(path, group_key, item_key, value_key, validate):
+    """Apply the one change in the request body to a progress file, save it, and send back the result."""
+    # Pages send one small change per mark (rather than all of their progress)
+    # so that two open tabs or devices don't overwrite each other's marks.
+    update = request.get_json(silent=True)
+    if not isinstance(update, dict):
+        abort(400, "body must be a JSON object")
+    with progress_lock:
+        data = load_progress(path)
+        try:
+            apply_update(data, update, group_key, item_key, value_key, validate)
+        except ValueError as e:
+            abort(400, str(e))
+        save_progress(path, data)
+    return jsonify(data)
 
 
 # ---- Last opened ----
@@ -286,17 +464,23 @@ def group_by_month(items):
     item with its index in `items` (the home page's DECKS / QUIZZES position):
       [{"key": "2026-12", "label": "December 2026", "entries": [(index, item), ...]}, ...]
     """
-    groups = {}
+    months = {}
+    undated = {"key": "none", "label": "No date", "entries": []}
     for index, item in enumerate(items):
         date = parse_date(item["date"])
-        key = date.strftime("%Y-%m") if date else "none"
-        if key not in groups:
-            label = date.strftime("%B %Y") if date else "No date"
-            groups[key] = {"key": key, "label": label, "entries": []}
-        groups[key]["entries"].append((index, item))
-    # "none" sorts before digits, so it's pulled out and added to the end.
-    dated = sorted((g for k, g in groups.items() if k != "none"), key=lambda g: g["key"], reverse=True)
-    return dated + ([groups["none"]] if "none" in groups else [])
+        if date is None:
+            undated["entries"].append((index, item))
+            continue
+        key = date.strftime("%Y-%m")
+        if key not in months:
+            months[key] = {"key": key, "label": date.strftime("%B %Y"), "entries": []}
+        months[key]["entries"].append((index, item))
+
+    # "YYYY-MM" keys sort by date, so reversing them puts the newest month first.
+    groups = sorted(months.values(), key=lambda group: group["key"], reverse=True)
+    if undated["entries"]:
+        groups.append(undated)
+    return groups
 
 
 # ---- Routes ----
@@ -307,8 +491,13 @@ def group_by_month(items):
 def home():
     with progress_lock:
         opened = load_progress(LAST_OPENED)
-    card_times = opened.get("cards") if isinstance(opened.get("cards"), dict) else {}
-    quiz_times = opened.get("quizzes") if isinstance(opened.get("quizzes"), dict) else {}
+    card_times = opened.get("cards")
+    if not isinstance(card_times, dict):
+        card_times = {}
+    quiz_times = opened.get("quizzes")
+    if not isinstance(quiz_times, dict):
+        quiz_times = {}
+
     decks = sort_by_last_opened(load_decks(), card_times)
     quizzes = sort_by_last_opened(load_quizzes(), quiz_times)
     return render_template(
@@ -342,12 +531,24 @@ def quiz():
     return render_template("quiz.html", quiz=found)
 
 
-card_get, card_post = progress_endpoints(CARD_PROGRESS, "deck", "card", "status", card_status)
-quiz_get, quiz_post = progress_endpoints(QUIZ_PROGRESS, "quiz", "question", "selected", quiz_selection)
-app.add_url_rule("/api/progress", "get_progress", card_get, methods=["GET"])
-app.add_url_rule("/api/progress", "update_progress", card_post, methods=["POST"])
-app.add_url_rule("/api/quiz-progress", "get_quiz_progress", quiz_get, methods=["GET"])
-app.add_url_rule("/api/quiz-progress", "update_quiz_progress", quiz_post, methods=["POST"])
+@app.get("/api/progress")
+def get_progress():
+    return read_progress_response(CARD_PROGRESS)
+
+
+@app.post("/api/progress")
+def update_progress():
+    return update_progress_response(CARD_PROGRESS, "deck", "card", "status", card_status)
+
+
+@app.get("/api/quiz-progress")
+def get_quiz_progress():
+    return read_progress_response(QUIZ_PROGRESS)
+
+
+@app.post("/api/quiz-progress")
+def update_quiz_progress():
+    return update_progress_response(QUIZ_PROGRESS, "quiz", "question", "selected", quiz_selection)
 
 
 @app.after_request
