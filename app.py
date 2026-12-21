@@ -36,7 +36,7 @@ import time
 from pathlib import Path
 
 import pytailwindcss
-from flask import Flask, Response, abort, jsonify, redirect, request, send_from_directory
+from flask import Flask, Response, abort, jsonify, request, send_from_directory
 from pytailwindcss.exceptions import PyTailwindCssException
 
 # ---- File Paths ----
@@ -345,15 +345,11 @@ def config():
     return Response('window.AC_BACKEND = "server";\n', mimetype="text/javascript")
 
 
-# The old page addresses, so bookmarks keep working.
-@app.get("/cards")
-def old_cards():
-    return redirect(f"cards.html?{request.query_string.decode()}")
-
-
-@app.get("/quiz")
-def old_quiz():
-    return redirect(f"quiz.html?{request.query_string.decode()}")
+# Clean page addresses (/cards, /quiz, /new), the same as GitHub Pages and `npx serve`.
+# The .html addresses still work through the static folder.
+@app.get("/<any(cards, quiz, new):page>")
+def page(page):
+    return send_from_directory(SITE_DIR, f"{page}.html")
 
 
 # ---- Decks and quizzes ----

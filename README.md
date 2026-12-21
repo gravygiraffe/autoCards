@@ -28,6 +28,11 @@ The home page shows which mode you're in ("Local mode" or "Folder mode"). Both u
 ### Option 1: Web version (Local mode)
 I have the web version hosted online using GitHub pages. Check it out at [coming soon]()
 
+To run it on your own computer, serve the `site/` folder with a static server that supports clean URLs (opening `quiz` serves `quiz.html`), for example:
+```
+npx serve site
+```
+
 **Things to know about browser storage**
 - Each browser (and each device) has its own separate data. Clearing your browser's site data deletes it
 - Safari deletes a site's storage after about 7 days without a visit, unless the site was added to the home screen

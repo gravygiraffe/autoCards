@@ -1,4 +1,4 @@
-// Flashcard study page (cards.html?deck=<id>). The deck is loaded through the store when
+// Flashcard study page (cards?deck=<id>). The deck is loaded through the store when
 // the page opens; $, $$, the progress helpers and the segmented progress bar come from common.js.
 
 // Shown on the card's badge and on the tint while swiping. Their colors come from

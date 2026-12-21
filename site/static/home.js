@@ -5,7 +5,7 @@
 const KINDS = {
   cards: {
     list: "deck-list",
-    page: "cards.html?deck=",
+    page: "cards?deck=",
     section: "flashcards",
     noun: "deck",
     count: (item) => item.cards.length,
@@ -15,7 +15,7 @@ const KINDS = {
   },
   quizzes: {
     list: "quiz-list",
-    page: "quiz.html?quiz=",
+    page: "quiz?quiz=",
     section: "quizzes",
     noun: "quiz",
     count: (item) => item.questions.length,
@@ -407,7 +407,7 @@ $("import-cancel").addEventListener("click", () => {
 });
 
 // ---- Start ----
-$("mode-badge").textContent = Store.mode === "server" ? "Folder mode · cards/ and questions/" : "Local mode · saved in this browser";
+$("mode-badge").textContent = Store.mode === "server" ? "Flask mode: data is saved in cards/ and questions/" : "Website mode: data is saved in this browser";
 $("mode-badge").dataset.mode = Store.mode;
 Store.onChange(renderHome);
 renderHome();

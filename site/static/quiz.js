@@ -1,4 +1,4 @@
-// Multiple choice quiz page (quiz.html?quiz=<id>). The quiz is loaded through the store when
+// Multiple choice quiz page (quiz?quiz=<id>). The quiz is loaded through the store when
 // the page opens; $, $$, the progress helpers and the segmented progress bar come from common.js.
 //
 // Checking an answer saves the picked options through the store, and everything

@@ -377,7 +377,7 @@ async function save() {
     $("save-error").classList.remove("hidden");
     return;
   }
-  location.href = (kind === "cards" ? "cards.html?deck=" : "quiz.html?quiz=") + encodeURIComponent(id);
+  location.href = (kind === "cards" ? "cards?deck=" : "quiz?quiz=") + encodeURIComponent(id);
 }
 
 $("save-btn").addEventListener("click", save);
