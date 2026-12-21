@@ -14,7 +14,7 @@ Yet another flashcard app, but as a friend said, "Why not use Quizlet? Oh wait, 
 ## Two ways to run it
 The same app runs in two modes, and they have the same pages and features. The difference is in where your decks, quizzes and progress are kept.
 
-| | **Web version** (Local mode) | **Folder version** (Folder mode) |
+| | **Web version** (Local mode) | **Folder version** (Flask mode) |
 |---|---|---|
 | How it runs | A static website | `python app.py` on your computer |
 | Where data lives | Your browser's storage | JSON files in `cards/` and `questions/` |

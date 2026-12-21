@@ -374,8 +374,8 @@ function retryMissed() {
 }
 
 // Clear every answer for this quiz. Also used by "Restart quiz", since answers are saved.
-function resetQuiz() {
-  if (!confirm(`Clear all answers for "${quiz.title}" and start over?`)) return;
+async function resetQuiz() {
+  if (!(await showConfirm("Start over?", `Clear all answers for "${quiz.title}" and start over?`, { confirmLabel: "Clear answers", danger: true }))) return;
   delete progress[quiz.id];
   saveProgress("quizzes", { quiz: quiz.id, reset: true });
   setFilter("all");
@@ -396,7 +396,7 @@ $("reset-btn").addEventListener("click", resetQuiz);
 //   a-j or 1-9  pick an answer     Enter / Space  check, then next
 //   ← / →       previous / next    Esc            back to the home page
 document.addEventListener("keydown", (e) => {
-  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open]")) return;
   const key = e.key.toLowerCase();
   if (/^[a-j]$/.test(key)) return toggleOption(key);
   if (/^[1-9]$/.test(key)) {

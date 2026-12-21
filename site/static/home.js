@@ -250,7 +250,7 @@ document.addEventListener("click", (e) => {
 });
 
 async function renameItem(kind, item) {
-  const title = prompt(`New title for "${item.title}":`, item.title)?.trim();
+  const title = (await showPrompt("Rename", `New title for "${item.title}":`, item.title, { confirmLabel: "Rename" }))?.trim();
   if (!title || title === item.title) return;
   try {
     const data = await Store.getItem(kind, item.id);
@@ -259,7 +259,7 @@ async function renameItem(kind, item) {
     const { title: _old, ...rest } = data;
     await Store.saveItem(kind, item.id, { title, ...rest });
   } catch (e) {
-    alert(`Couldn't rename "${item.title}": ${e.message}`);
+    await showAlert("Couldn't rename", `Couldn't rename "${item.title}": ${e.message}`);
   }
   renderHome();
 }
@@ -269,19 +269,20 @@ async function exportItem(kind, item) {
     const data = await Store.getItem(kind, item.id);
     if (data) downloadJSON(`${item.id}.json`, data);
   } catch (e) {
-    alert(`Couldn't export "${item.title}": ${e.message}`);
+    showAlert("Couldn't export", `Couldn't export "${item.title}": ${e.message}`);
   }
 }
 
 async function deleteItem(kind, item) {
   const where = Store.mode === "server" ? ` This deletes ${problemLabel(kind, item.id)}.` : "";
-  if (!confirm(`Delete "${item.title}" and its progress? This can't be undone.${where}`)) return;
+  const ok = await showConfirm(`Delete "${item.title}"?`, `This deletes it and its progress, and can't be undone.${where}`, { confirmLabel: "Delete", danger: true });
+  if (!ok) return;
   try {
     await Store.deleteItem(kind, item.id);
     const group = kind === "cards" ? "deck" : "quiz";
     await Store.updateProgress(kind, { [group]: item.id, reset: true });
   } catch (e) {
-    alert(`Couldn't delete "${item.title}": ${e.message}`);
+    await showAlert("Couldn't delete", `Couldn't delete "${item.title}": ${e.message}`);
   }
   renderHome();
 }
@@ -309,14 +310,15 @@ function renderExportReminder() {
   const last = Number(localStorage.getItem(LAST_EXPORTED_KEY)) || 0;
   const days = Math.floor((Date.now() - last) / DAY);
   let text;
-  if (!last) text = "Not exported yet. Your decks only live in this browser, so export now and then to keep a backup.";
-  else if (days === 0) text = "Last exported today.";
-  else text = `Last exported ${plural(days, ["day", "days"])} ago.`;
-  reminder.textContent = text;
-  reminder.dataset.stale = String(!last || days >= 7);
+  if (!last) text = "Not exported yet";
+  else if (days === 0) text = "Last exported today";
+  else text = `Last exported ${plural(days, ["day", "days"])} ago`;
+  reminder.querySelector(".notice-text").textContent = text;
+  reminder.title = "Your decks only live in this browser, so export now and then to keep a backup.";
+  reminder.dataset.level = !last ? "error" : days >= 7 ? "warning" : "info";
 }
 
-$("export-btn").addEventListener("click", () => exportEverything().catch((e) => alert(`Couldn't export: ${e.message}`)));
+$("export-btn").addEventListener("click", () => exportEverything().catch((e) => showAlert("Couldn't export", e.message)));
 
 // ---- Import ----
 
@@ -385,14 +387,19 @@ $("import-file").addEventListener("change", async (e) => {
 async function runImport(mode) {
   const data = pendingImport;
   if (!data) return;
-  if (mode === "replace" && !confirm("Replace everything? A backup of your current data will be downloaded first.")) return;
+  if (mode === "replace") {
+    // Only one modal can be on top, so hide the import dialog while asking.
+    $("import-dialog").close();
+    const ok = await showConfirm("Replace everything?", "A backup of your current data will be downloaded first.", { confirmLabel: "Replace everything", danger: true });
+    if (!ok) return $("import-dialog").showModal();
+  }
   $("import-dialog").close();
   pendingImport = null;
   try {
     if (mode === "replace") await exportEverything("autocards-backup");
     await Store.importAll(data, mode);
   } catch (e) {
-    alert(`Import failed: ${e.message}`);
+    await showAlert("Import failed", e.message);
   }
   // The import may have changed the theme.
   document.documentElement.classList.toggle("dark", localStorage.getItem("theme") ? localStorage.getItem("theme") === "dark" : matchMedia("(prefers-color-scheme: dark)").matches);

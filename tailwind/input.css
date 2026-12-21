@@ -35,7 +35,12 @@
     @apply size-9 rounded-lg sm:size-10;
   }
   .icon-btn {
-    @apply flex size-10 cursor-pointer items-center justify-center rounded-full text-slate-600 hover:bg-slate-200 dark:text-neutral-300 dark:hover:bg-neutral-800;
+    @apply flex cursor-pointer items-center justify-center text-slate-600 hover:text-slate-900 dark:text-neutral-300 dark:hover:text-white;
+  }
+  /* static/github.svg is white, so it's used as a mask to take the text color instead */
+  .github-icon {
+    @apply size-5 bg-current;
+    mask: url("github.svg") center / contain no-repeat;
   }
   .muted {
     @apply text-slate-500 dark:text-neutral-400;
@@ -76,17 +81,30 @@
   /* ---- Home page ---- */
   /* "Local mode" / "Folder mode" badge, + New, Export and Import */
   .home-toolbar {
-    @apply mb-3 flex flex-wrap items-center justify-between gap-2;
+    @apply mb-6 flex flex-wrap items-center justify-between gap-2;
   }
   .mode-badge {
     @apply rounded-full bg-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 dark:bg-neutral-800 dark:text-neutral-300;
   }
-  /* "Last exported ..." (Local mode); home.js sets data-stale when it's been a week or more */
-  .export-reminder {
-    @apply mb-6 text-right text-xs text-slate-500 dark:text-neutral-400;
+  /*
+    Notices next to the mode badge, like "Last exported ..." (Local mode). home.js sets
+    data-level to info, warning or error, which picks the color and icon.
+  */
+  .notice-pill {
+    @apply inline-flex items-center gap-1.5;
   }
-  .export-reminder[data-stale="true"] {
-    @apply text-amber-700 dark:text-amber-300;
+  .notice-icon {
+    @apply hidden;
+  }
+  .notice-pill[data-level="warning"] {
+    @apply bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-300;
+  }
+  .notice-pill[data-level="error"] {
+    @apply bg-red-100 text-red-800 dark:bg-red-400/15 dark:text-red-300;
+  }
+  .notice-pill[data-level="warning"] .notice-icon-warning,
+  .notice-pill[data-level="error"] .notice-icon-error {
+    @apply block;
   }
   .problems {
     @apply mb-6 rounded-xl bg-red-50 p-4 text-sm text-red-800 dark:bg-red-400/10 dark:text-red-300;

@@ -111,6 +111,76 @@ function h(tag, props = {}, ...children) {
   return node;
 }
 
+// ---- Dialogs ----
+// In-page replacements for alert(), confirm() and prompt(), styled like the import dialog.
+// Each returns a promise: showAlert resolves when closed, showConfirm to true / false, and
+// showPrompt to the entered text or null.
+
+// buttons: [{ label, value, class, submit, focus }]. The one with focus (or the last) is focused. Escape resolves to `cancelValue`.
+function showDialog({ title, message, buttons, input, cancelValue }) {
+  return new Promise((resolve) => {
+    let result = cancelValue;
+    const field = input ? h("input", { type: "text", class: "input mt-3", value: input.value ?? "", "aria-label": title }) : null;
+    const dialog = h(
+      "dialog",
+      { class: "dialog" },
+      h(
+        "form",
+        { method: "dialog" },
+        h("h2", { class: "text-lg font-semibold" }, title),
+        message ? h("p", { class: "mt-3 text-sm wrap-break-word whitespace-pre-line" }, message) : null,
+        field,
+        h(
+          "div",
+          { class: "mt-5 flex flex-wrap justify-end gap-2" },
+          buttons.map((b) =>
+            h("button", { type: b.submit ? "submit" : "button", class: `btn btn-sm ${b.class}`, "data-focus": b.focus, onclick: b.submit ? null : () => ((result = b.value), dialog.close()) }, b.label)
+          )
+        )
+      )
+    );
+    dialog.addEventListener("submit", () => (result = field ? field.value : true));
+    dialog.addEventListener("close", () => {
+      dialog.remove();
+      resolve(result);
+    });
+    document.body.append(dialog);
+    dialog.showModal();
+    if (field) field.select();
+    else (dialog.querySelector("[data-focus]") ?? dialog.querySelector("button:last-child")).focus();
+  });
+}
+
+function showAlert(title, message) {
+  return showDialog({ title, message, buttons: [{ label: "OK", class: "btn-primary", submit: true }] }).then(() => {});
+}
+
+// danger: true makes the confirm button red and focuses Cancel, for actions that delete things.
+function showConfirm(title, message, { confirmLabel = "OK", danger = false } = {}) {
+  return showDialog({
+    title,
+    message,
+    cancelValue: false,
+    buttons: [
+      { label: "Cancel", class: "btn-muted", value: false, focus: danger },
+      { label: confirmLabel, class: danger ? "btn-red" : "btn-primary", submit: true },
+    ],
+  });
+}
+
+function showPrompt(title, message, value = "", { confirmLabel = "OK" } = {}) {
+  return showDialog({
+    title,
+    message,
+    input: { value },
+    cancelValue: null,
+    buttons: [
+      { label: "Cancel", class: "btn-muted", value: null },
+      { label: confirmLabel, class: "btn-primary", submit: true },
+    ],
+  });
+}
+
 // "1 card", "3 cards"
 const plural = (n, [one, many]) => `${n} ${n === 1 ? one : many}`;
 

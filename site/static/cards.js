@@ -319,8 +319,8 @@ function undo() {
   animateTo({ enter: { type: "return", dir: sideOf(last.status), tint: last.status } });
 }
 
-function resetDeck() {
-  if (!confirm(`Reset all progress for "${deck.title}"?`)) return;
+async function resetDeck() {
+  if (!(await showConfirm("Reset progress?", `Reset all progress for "${deck.title}"?`, { confirmLabel: "Reset", danger: true }))) return;
   delete progress[deck.id];
   saveProgress("cards", { deck: deck.id, reset: true });
   setFilter("all");
@@ -406,7 +406,7 @@ card.addEventListener("click", () => {
 
 // Keyboard shortcuts (ignored with Ctrl / Cmd / Alt held).
 document.addEventListener("keydown", (e) => {
-  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open]")) return;
   switch (e.key) {
     case "ArrowLeft":
       left();
