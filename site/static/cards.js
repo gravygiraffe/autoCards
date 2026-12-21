@@ -1,5 +1,5 @@
-// Flashcard study page. DECK is set by templates/cards.html; $, $$, the progress
-// helpers and the segmented progress bar come from common.js.
+// Flashcard study page (cards.html?deck=<id>). The deck is loaded through the store when
+// the page opens; $, $$, the progress helpers and the segmented progress bar come from common.js.
 
 // Shown on the card's badge and on the tint while swiping. Their colors come from
 // .card-badge[data-status] and .swipe-tint[data-tint] in input.css.
@@ -7,9 +7,8 @@ const STATUS_LABELS = {
   got: "Got it",
   learning: "Still learning",
 };
-const PROGRESS_URL = "api/progress";
 
-const deck = DECK;
+let deck = { id: "", title: "", cards: [] };  // { id, title, date, cards: [{ front, back }] }, see normalizeDeck
 const card = $("card");
 
 let progress = {};      // same shape as cards/progress.json: { deckId: { cardFront: "got" | "learning" } }
@@ -20,10 +19,10 @@ let filter = "all";     // "all" or "todo" (cards not marked "got it")
 let undoStack = [];     // marks made this round: { index, card, previous, status }
 let tracking = document.documentElement.classList.contains("tracking");
 
-// ---- Progress (stored in cards/progress.json by app.py) ----
+// ---- Progress (kept by the store, see store.js) ----
 async function loadProgress() {
   try {
-    progress = await fetchProgress(PROGRESS_URL);
+    progress = await Store.getProgress("cards");
   } catch {
     showSaveError(true);
   }
@@ -40,7 +39,7 @@ function setStatus(c, status) {
   if (status) deckProgress[c.front] = status;
   else delete deckProgress[c.front];
   if (!Object.keys(deckProgress).length) delete progress[deck.id];
-  saveProgress(PROGRESS_URL, { deck: deck.id, card: c.front, status: status || null });
+  saveProgress("cards", { deck: deck.id, card: c.front, status: status || null });
 }
 
 function countStatuses() {
@@ -323,7 +322,7 @@ function undo() {
 function resetDeck() {
   if (!confirm(`Reset all progress for "${deck.title}"?`)) return;
   delete progress[deck.id];
-  saveProgress(PROGRESS_URL, { deck: deck.id, reset: true });
+  saveProgress("cards", { deck: deck.id, reset: true });
   setFilter("all");
 }
 
@@ -433,6 +432,15 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-$("track-btn").setAttribute("aria-checked", String(tracking));
-setFilter("all");
-loadProgress();
+async function start() {
+  const loaded = await loadStudyItem("cards");
+  if (!loaded) return;
+  deck = loaded;
+  $("track-btn").setAttribute("aria-checked", String(tracking));
+  setFilter("all");
+  loadProgress();
+  // Another tab marked cards: show its marks without restarting the round.
+  Store.onChange(loadProgress);
+}
+
+start();

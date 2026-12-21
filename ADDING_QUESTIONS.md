@@ -112,4 +112,7 @@ Asymptotes, holes and jumps (like `1/(x-2)`, `tan(x)`, `floor(x)`) are detected 
 
 When the options are graphs, they're shown two to a row, so keep them simple and give them the same `x` range so they're easy to compare. Don't add a `label` to option graphs if it would give the answer away.
 
-If a quiz file has a mistake (bad JSON, a missing prompt, a `correct` letter that isn't an option, an `explanation` that isn't a string, or a `graph` with a missing function, a misspelled key or a bad range), the server skips it and prints a warning saying why, so check the server output if a quiz doesn't show up.
+## 3. Check the file
+If a quiz file has a mistake (bad JSON, a missing prompt, a `correct` letter that isn't an option, an `explanation` that isn't a string, or a `graph` with a missing function, a misspelled key or a bad range), the app skips it and lists it under "Problems" on the home page, saying why. You can't see the page, so after writing the file, check that it's valid JSON. If the server is running (`python app.py`, port 8000 by default), run `curl -s localhost:8000/api/quizzes` and make sure your quiz's entry has `"data"` and not `"error"`. Otherwise, run `python -m json.tool questions/<file>.json > /dev/null`, which prints nothing if the JSON is valid. The other mistakes listed above are only detected in the browser, so double-check them against the rules in this file.
+
+The rules above are also built into the prompt of the app's "+ New" page (`site/static/new.js`), so if they're changed, change both.

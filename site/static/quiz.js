@@ -1,13 +1,11 @@
-// Multiple choice quiz page. QUIZ is set by templates/quiz.html; $, $$, the progress
-// helpers and the segmented progress bar come from common.js.
+// Multiple choice quiz page (quiz.html?quiz=<id>). The quiz is loaded through the store when
+// the page opens; $, $$, the progress helpers and the segmented progress bar come from common.js.
 //
-// Checking an answer saves the picked options to questions/progress.json, and everything
+// Checking an answer saves the picked options through the store, and everything
 // on the page (answered questions, the bar, the scores) comes from those saved picks, so
 // leaving and coming back shows the quiz as it was. Picks on a question that hasn't been
 // checked yet are only kept in `drafts`. A round goes through the questions in `order`,
 // starting at the first one without a saved answer.
-
-const PROGRESS_URL = "api/quiz-progress";
 
 // Answer buttons are styled by the .option components in input.css, from their
 // data-state ("idle", "selected", "right", "missed", "wrong" or "dim"). Checked answers
@@ -24,7 +22,9 @@ const SEGMENT_COLORS = {
   incorrect: "bg-red-500",
 };
 
-const quiz = QUIZ;
+// { id, title, date, questions: [{ prompt, graph, options: [{ key, text, graph }], correct, explanation }] },
+// see normalizeQuiz in schema.js. Each graph is null or { functions, x, y, pi_ticks }.
+let quiz = { id: "", title: "", questions: [] };
 
 let progress = {};        // same shape as questions/progress.json: { quizId: { prompt: ["a", "c"] } }
 let order = [];           // positions in quiz.questions, in the order asked (after filtering / shuffling)
@@ -32,11 +32,11 @@ let index = 0;            // position in `order`; equal to order.length once the
 let filter = "all";       // "all" or "missed" (questions not answered correctly yet)
 let drafts = new Map();   // picks on questions not checked yet: question position -> Set of keys (not saved)
 
-// ---- Progress (stored in questions/progress.json by app.py) ----
+// ---- Progress (kept by the store, see store.js) ----
 // Nothing is shown until progress loads, so the round can start at the first unanswered question.
 async function loadProgress() {
   try {
-    progress = await fetchProgress(PROGRESS_URL);
+    progress = await Store.getProgress("quizzes");
   } catch {
     showSaveError(true);
   }
@@ -52,7 +52,7 @@ function saveAnswer(q, selected) {
   if (selected) progress[quiz.id][q.prompt] = selected;
   else delete progress[quiz.id][q.prompt];
   if (!Object.keys(progress[quiz.id]).length) delete progress[quiz.id];
-  saveProgress(PROGRESS_URL, { quiz: quiz.id, question: q.prompt, selected: selected ?? null });
+  saveProgress("quizzes", { quiz: quiz.id, question: q.prompt, selected: selected ?? null });
 }
 
 // { correct, incorrect } over the given question positions.
@@ -377,7 +377,7 @@ function retryMissed() {
 function resetQuiz() {
   if (!confirm(`Clear all answers for "${quiz.title}" and start over?`)) return;
   delete progress[quiz.id];
-  saveProgress(PROGRESS_URL, { quiz: quiz.id, reset: true });
+  saveProgress("quizzes", { quiz: quiz.id, reset: true });
   setFilter("all");
 }
 
@@ -425,4 +425,22 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-loadProgress();
+// Another tab answered questions: show its answers without starting a new round.
+async function refreshProgress() {
+  try {
+    progress = await Store.getProgress("quizzes");
+  } catch {
+    return;
+  }
+  render();
+}
+
+async function start() {
+  const loaded = await loadStudyItem("quizzes");
+  if (!loaded) return;
+  quiz = loaded;
+  await loadProgress();
+  Store.onChange(refreshProgress);
+}
+
+start();

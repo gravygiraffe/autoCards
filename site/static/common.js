@@ -1,6 +1,7 @@
 // Shared by every page: element helpers, the dark mode button, LaTeX and progress saving,
 // plus the pieces the two study pages (cards.js and quiz.js) have in common.
-// Loaded before the page's own script (home.js, cards.js or quiz.js).
+// Loaded after config.js, schema.js and store.js, and before the page's own script
+// (home.js, cards.js, quiz.js or new.js).
 
 const $ = (id) => document.getElementById(id);
 const $$ = (selector) => document.querySelectorAll(selector);
@@ -94,30 +95,47 @@ function setRichText(el, text) {
   );
 }
 
-// ---- Progress ----
-// Progress lives in cards/progress.json ("api/progress") and questions/progress.json
-// ("api/quiz-progress"). Throws on failure so the page can show an error.
-async function fetchProgress(url) {
-  const res = await fetch(url, { cache: "no-store" });
-  if (!res.ok) throw new Error(res.statusText);
-  return res.json();
+// ---- Elements ----
+// h("a", { class: "tile", href, onclick }, "text", child, ...) builds an element. Text is always
+// added as text, never as HTML, so it's safe for decks and quizzes pasted in by users.
+function h(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(props)) {
+    if (value == null || value === false) continue;
+    if (key === "class") node.className = value;
+    else if (key === "dataset") Object.assign(node.dataset, value);
+    else if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+    else node.setAttribute(key, value === true ? "" : value);
+  }
+  node.append(...children.flat().filter((c) => c != null && c !== false));
+  return node;
 }
+
+// "1 card", "3 cards"
+const plural = (n, [one, many]) => `${n} ${n === 1 ? one : many}`;
+
+// Save `data` as a pretty-printed JSON file in the user's downloads.
+function downloadJSON(filename, data) {
+  const blob = new Blob([JSON.stringify(data, null, 4) + "\n"], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  h("a", { href: url, download: filename }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// ---- Progress ----
+// Progress is kept by the store (static/store.js): in localStorage, or in cards/progress.json
+// and questions/progress.json through app.py.
 
 // The study pages show #save-error while progress can't be loaded or saved.
 function showSaveError(failed) {
   $("save-error").classList.toggle("hidden", !failed);
 }
 
-// Send a single change to the server (see apply_update in app.py for the formats).
-// Pages update their own copy of the progress right away rather than waiting for this.
-async function saveProgress(url, update) {
+// Save a single change (see applyUpdate in store.js for the formats). Pages update their
+// own copy of the progress right away rather than waiting for this.
+async function saveProgress(kind, update) {
   try {
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(update),
-    });
-    if (!res.ok) throw new Error(res.statusText);
+    await Store.updateProgress(kind, update);
     showSaveError(false);
   } catch {
     showSaveError(true);
@@ -137,6 +155,37 @@ function quizResult(q, saved) {
 // ---- Study pages ----
 function goHome() {
   location.href = $("back-btn").href;
+}
+
+// Load the deck ("cards") or quiz ("quizzes") named in the URL (?deck=<id> or ?quiz=<id>),
+// show its title, and record that it was opened. Goes back home if it's missing or broken;
+// the home page lists broken ones under "Problems".
+async function loadStudyItem(kind) {
+  const param = kind === "cards" ? "deck" : "quiz";
+  const id = new URLSearchParams(location.search).get(param) ?? "";
+  let item = null;
+  try {
+    const data = await Store.getItem(kind, id);
+    if (data) item = normalizeItem(kind, data, id);
+  } catch {
+    // handled below
+  }
+  if (!item) {
+    location.replace("./");
+    return null;
+  }
+  document.title = `${item.title} · autoCards`;
+  $("study-title").textContent = item.title;
+  $("study-title").title = item.title;
+  Store.markOpened(kind, id).catch(() => {});
+  return item;
+}
+
+if ($("save-error")) {
+  $("save-error").textContent =
+    Store.mode === "server"
+      ? "Couldn't save progress \u2014 is app.py still running?"
+      : "Couldn't save progress \u2014 this browser's storage may be full or turned off.";
 }
 
 // Fisher-Yates shuffle, in place.

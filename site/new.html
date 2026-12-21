@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>New deck or quiz · autoCards</title>
+  <!--
+    Builder page: describe a deck or quiz, copy the generated prompt into an AI chat, paste
+    the JSON reply back, and save it. The behavior lives in static/new.js.
+  -->
+  <script>
+    // Runs before the page is drawn so it doesn't flash the wrong theme on load.
+    (() => {
+      const saved = localStorage.getItem("theme");
+      const dark = saved ? saved === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+      document.documentElement.classList.toggle("dark", dark);
+    })();
+  </script>
+  <link rel="icon" type="image/svg+xml" href="static/logo.svg">
+  <link rel="stylesheet" href="static/katex/katex.min.css">
+  <link rel="stylesheet" href="static/style.css">
+</head>
+<body>
+  <main class="page">
+    <header class="site-header">
+      <span class="w-10"></span>
+      <h1 class="site-title"><a href="./"><img src="static/logo.svg" alt="" class="site-logo"><span>autoCards</span></a></h1>
+      <button type="button" id="theme-btn" aria-label="Toggle dark mode" class="icon-btn">
+        <svg class="size-5 dark:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <svg class="hidden size-5 dark:block" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      </button>
+    </header>
+
+    <section class="mx-auto max-w-2xl">
+      <div class="study-header">
+        <a href="./" id="back-btn" class="back-link">Home</a>
+        <h2 class="study-title">New deck or quiz</h2>
+        <span class="w-14"></span>
+      </div>
+
+      <!-- Step 1: what to make. Every change regenerates the prompt in step 2. -->
+      <form id="request-form" class="panel builder-step">
+        <h3 class="step-title"><span class="step-number">1</span> Describe it</h3>
+
+        <div class="filter-group flex w-fit text-sm dark:bg-neutral-900" role="group" aria-label="Type">
+          <button type="button" data-filter="cards" class="filter-btn">Flashcards</button>
+          <button type="button" data-filter="quizzes" class="filter-btn">Quiz</button>
+        </div>
+
+        <label class="field">
+          <span class="field-label">What should it cover?</span>
+          <textarea id="description" rows="4" class="input" placeholder="e.g. Key terms from AP Psychology unit 2.1, or paste your notes here"></textarea>
+        </label>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+          <label class="field">
+            <span class="field-label" id="count-label">Number of cards</span>
+            <input id="count" type="number" min="1" max="500" value="20" class="input">
+          </label>
+          <label class="field">
+            <span class="field-label">Save to</span>
+            <select id="target" class="input"></select>
+          </label>
+        </div>
+
+        <label class="field" id="title-field">
+          <span class="field-label">Title <span class="muted font-normal">(optional, otherwise the AI picks one)</span></span>
+          <input id="title" type="text" class="input">
+        </label>
+
+        <!-- Quiz settings -->
+        <div id="quiz-options" class="space-y-3">
+          <label class="field">
+            <span class="field-label">Options per question</span>
+            <select id="option-count" class="input w-fit">
+              <option value="2">2</option>
+              <option value="3">3</option>
+              <option value="4" selected>4</option>
+              <option value="5">5</option>
+              <option value="6">6</option>
+            </select>
+          </label>
+          <label class="check"><input id="multi" type="checkbox"> Some questions can have more than one correct answer</label>
+          <label class="check"><input id="graphs" type="checkbox"> Include graphs of functions</label>
+        </div>
+        <label class="check"><input id="math" type="checkbox"> Uses math (LaTeX)</label>
+      </form>
+
+      <!-- Step 2: the generated prompt -->
+      <div class="panel builder-step">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="step-title"><span class="step-number">2</span> Copy this prompt into an AI chat</h3>
+          <button type="button" id="copy-prompt" class="btn btn-sm btn-primary">Copy</button>
+        </div>
+        <textarea id="prompt" rows="10" readonly class="input font-mono text-xs"></textarea>
+      </div>
+
+      <!-- Step 3: paste the reply, check it and save -->
+      <div class="panel builder-step">
+        <h3 class="step-title"><span class="step-number">3</span> Paste the AI's reply</h3>
+        <textarea id="reply" rows="8" class="input font-mono text-xs" placeholder='{"title": ..., "cards": {...}}'></textarea>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" id="check-btn" class="btn btn-sm btn-primary">Check</button>
+          <button type="button" id="fix-backslashes" class="btn btn-sm btn-amber hidden">Fix LaTeX backslashes</button>
+          <button type="button" id="copy-fix" class="btn btn-sm btn-secondary hidden">Copy fix-up prompt</button>
+        </div>
+
+        <!-- What the check found: errors, warnings and a preview -->
+        <div id="result" class="hidden space-y-3">
+          <ul id="errors" class="message-list message-error"></ul>
+          <ul id="warnings" class="message-list message-warning"></ul>
+          <div id="preview" class="hidden">
+            <p id="preview-summary" class="font-medium"></p>
+            <ol id="preview-items" class="preview-list"></ol>
+          </div>
+          <button type="button" id="save-btn" class="btn btn-emerald hidden">Save</button>
+        </div>
+        <p id="save-error" class="save-error hidden"></p>
+      </div>
+    </section>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="static/katex/katex.min.js"></script>
+  <script src="static/schema.js"></script>
+  <script src="static/store.js"></script>
+  <script src="static/common.js"></script>
+  <script src="static/new.js"></script>
+</body>
+</html>
