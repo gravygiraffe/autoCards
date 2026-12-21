@@ -267,8 +267,9 @@ function shuffleInPlace(items) {
 }
 
 // Highlight the .filter-btn whose data-filter matches (styled through aria-pressed).
-function highlightFilter(value) {
-  $$(".filter-btn").forEach((btn) => btn.setAttribute("aria-pressed", String(btn.dataset.filter === value)));
+// `root` limits it to one group, for pages with more than one.
+function highlightFilter(value, root = document) {
+  root.querySelectorAll(".filter-btn").forEach((btn) => btn.setAttribute("aria-pressed", String(btn.dataset.filter === value)));
 }
 
 // ---- Segmented progress bar ----

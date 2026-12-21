@@ -7,7 +7,9 @@
   <title>New deck or quiz · autoCards</title>
   <!--
     Builder page: describe a deck or quiz, copy the generated prompt into an AI chat, paste
-    the JSON reply back, and save it. The behavior lives in static/new.js.
+    the JSON reply back, and save it. Or, in manual mode, type the cards or questions in one
+    by one. With ?edit=<id> it opens an existing deck or quiz in the manual editor instead.
+    The behavior lives in static/new.js.
   -->
   <script>
     // Runs before the page is drawn so it doesn't flash the wrong theme on load.
@@ -35,28 +37,37 @@
     <section class="mx-auto max-w-2xl">
       <div class="study-header">
         <a href="./" id="back-btn" class="back-link">Home</a>
-        <h2 class="study-title">New deck or quiz</h2>
+        <h2 id="page-title" class="study-title">New deck or quiz</h2>
         <span class="w-14"></span>
       </div>
 
-      <!-- Step 1: what to make. Every change regenerates the prompt in step 2. -->
-      <form id="request-form" class="panel builder-step">
-        <h3 class="step-title"><span class="step-number">1</span> Describe it</h3>
+      <!-- How to make it: an AI writes it (steps below), or the user types it in (#manual-steps) -->
+      <div id="mode-group" class="filter-group mt-4 grid grid-cols-2 text-sm" role="group" aria-label="How to make it">
+        <button type="button" data-filter="ai" class="filter-btn py-2">Using AI</button>
+        <button type="button" data-filter="manual" class="filter-btn py-2">Manually</button>
+      </div>
 
-        <div class="filter-group flex w-fit text-sm dark:bg-neutral-900" role="group" aria-label="Type">
+      <!--
+        Step 1: what to make. Every change regenerates the prompt in step 2. In manual mode
+        only the fields shared by both modes are shown; the others are marked data-ai-only.
+      -->
+      <form id="request-form" class="panel builder-step">
+        <h3 class="step-title"><span class="step-number">1</span> <span id="step1-title">Describe it</span></h3>
+
+        <div id="kind-group" class="filter-group flex w-fit text-sm dark:bg-neutral-900" role="group" aria-label="Type">
           <button type="button" data-filter="cards" class="filter-btn">Flashcards</button>
           <button type="button" data-filter="quizzes" class="filter-btn">Quiz</button>
         </div>
 
-        <label class="field">
+        <label class="field" data-ai-only>
           <span class="field-label">What should it cover?</span>
           <textarea id="description" rows="4" class="input" placeholder="e.g. Key terms from Defence Against the Dark Arts, or paste your notes here"></textarea>
         </label>
 
-        <div class="grid gap-4 sm:grid-cols-2">
+        <div class="grid gap-4 sm:grid-cols-2" data-ai-only>
           <label class="field">
             <span class="field-label" id="count-label">Number of cards</span>
-            <input id="count" type="number" min="1" max="500" value="20" class="input">
+            <input id="count" type="text" maxlength="40" value="20" class="input" placeholder="e.g. 20, 15-20 or around 30">
           </label>
           <label class="field">
             <span class="field-label">Save to</span>
@@ -65,15 +76,16 @@
         </div>
 
         <label class="field" id="title-field">
-          <span class="field-label">Title <span class="muted font-normal">(optional, otherwise the AI picks one)</span></span>
+          <span class="field-label">Title <span id="title-hint" class="muted font-normal">(optional, otherwise the AI picks one)</span></span>
           <input id="title" type="text" class="input">
         </label>
 
         <!-- Quiz settings -->
         <div id="quiz-options" class="space-y-3">
-          <label class="field">
+          <label class="field" data-ai-only>
             <span class="field-label">Options per question</span>
             <select id="option-count" class="input w-fit">
+              <option value="any">Any</option>
               <option value="2">2</option>
               <option value="3">3</option>
               <option value="4" selected>4</option>
@@ -81,42 +93,56 @@
               <option value="6">6</option>
             </select>
           </label>
-          <label class="check"><input id="multi" type="checkbox"> Some questions can have more than one correct answer</label>
+          <label class="check" data-ai-only><input id="multi" type="checkbox"> Some questions can have more than one correct answer</label>
           <label class="check"><input id="graphs" type="checkbox"> Include graphs of functions</label>
         </div>
-        <label class="check"><input id="math" type="checkbox"> Use math (LaTeX)</label>
+        <label class="check" data-ai-only><input id="math" type="checkbox"> Use math (LaTeX)</label>
       </form>
 
-      <!-- Step 2: the generated prompt -->
-      <div class="panel builder-step">
-        <div class="flex items-center justify-between gap-2">
-          <h3 class="step-title"><span class="step-number">2</span> Copy this prompt into an AI chat</h3>
-          <button type="button" id="copy-prompt" class="btn btn-sm btn-primary">Copy</button>
-        </div>
-        <textarea id="prompt" rows="10" readonly class="input font-mono text-xs"></textarea>
+      <!-- Manual mode: edit cards or questions one by one, then save -->
+      <div id="manual-steps" class="panel builder-step hidden">
+        <h3 class="step-title"><span class="step-number">2</span> <span id="manual-title">Add cards</span></h3>
+        <p id="manual-hint" class="muted text-sm"></p>
+        <div id="manual-cards" class="flex flex-col gap-4"></div>
+        <div id="manual-questions" class="flex flex-col gap-4"></div>
+        <button type="button" id="manual-add" class="btn btn-sm btn-muted self-start">+ Add card</button>
+        <ul id="manual-errors" class="message-list message-error hidden"></ul>
+        <button type="button" id="manual-save" class="btn btn-emerald">Save deck</button>
+        <p id="manual-save-error" class="save-error hidden"></p>
       </div>
 
-      <!-- Step 3: paste the reply, check it and save -->
-      <div class="panel builder-step">
-        <h3 class="step-title"><span class="step-number">3</span> Paste the AI's reply</h3>
-        <textarea id="reply" rows="8" class="input font-mono text-xs" placeholder='{"title": ..., "cards": {...}}'></textarea>
-        <div class="flex flex-wrap gap-2">
-          <button type="button" id="check-btn" class="btn btn-sm btn-primary">Check</button>
-          <button type="button" id="fix-backslashes" class="btn btn-sm btn-amber hidden">Fix LaTeX backslashes</button>
-          <button type="button" id="copy-fix" class="btn btn-sm btn-secondary hidden">Copy fix-up prompt</button>
+      <div id="ai-steps">
+        <!-- Step 2: the generated prompt -->
+        <div class="panel builder-step">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="step-title"><span class="step-number">2</span> Copy this prompt into an AI chat</h3>
+            <button type="button" id="copy-prompt" class="btn btn-sm btn-primary">Copy</button>
+          </div>
+          <textarea id="prompt" rows="10" readonly class="input font-mono text-xs"></textarea>
         </div>
 
-        <!-- What the check found: errors, warnings and a preview -->
-        <div id="result" class="hidden space-y-3">
-          <ul id="errors" class="message-list message-error"></ul>
-          <ul id="warnings" class="message-list message-warning"></ul>
-          <div id="preview" class="hidden">
-            <p id="preview-summary" class="font-medium"></p>
-            <ol id="preview-items" class="preview-list"></ol>
+        <!-- Step 3: paste the reply, check it and save -->
+        <div class="panel builder-step">
+          <h3 class="step-title"><span class="step-number">3</span> Paste the AI's reply</h3>
+          <textarea id="reply" rows="8" class="input font-mono text-xs" placeholder='{"title": ..., "cards": {...}}'></textarea>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="check-btn" class="btn btn-sm btn-primary">Check</button>
+            <button type="button" id="fix-backslashes" class="btn btn-sm btn-amber hidden">Fix LaTeX backslashes</button>
+            <button type="button" id="copy-fix" class="btn btn-sm btn-secondary hidden">Copy fix-up prompt</button>
           </div>
-          <button type="button" id="save-btn" class="btn btn-emerald hidden">Save</button>
+
+          <!-- What the check found: errors, warnings and a preview -->
+          <div id="result" class="hidden space-y-3">
+            <ul id="errors" class="message-list message-error"></ul>
+            <ul id="warnings" class="message-list message-warning"></ul>
+            <div id="preview" class="hidden">
+              <p id="preview-summary" class="font-medium"></p>
+              <ol id="preview-items" class="preview-list"></ol>
+            </div>
+            <button type="button" id="save-btn" class="btn btn-emerald hidden">Save</button>
+          </div>
+          <p id="save-error" class="save-error hidden"></p>
         </div>
-        <p id="save-error" class="save-error hidden"></p>
       </div>
     </section>
   </main>

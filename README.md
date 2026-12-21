@@ -61,7 +61,7 @@ Files are reread on every page load, so new or edited files show up when you ref
 
 - Every JSON file in `cards/` is a flashcard deck and every JSON file in `questions/` is a quiz
 - Progress is saved to `cards/progress.json` and `questions/progress.json`, and the "last opened" order to `last_opened.json`
-- Decks made with **+ New**, renamed or deleted on the home page, or imported, are written to (or deleted from) these folders too
+- Decks made with **+ New**, edited, renamed or deleted on the home page, or imported, are written to (or deleted from) these folders too
 - `ADDING_CARDS.md` and `ADDING_QUESTIONS.md` are instructions for AI agents, so you can open an agent in this project and ask it to make flashcards or quizzes
 
 #### `app.py` options
@@ -76,18 +76,20 @@ Files are reread on every page load, so new or edited files show up when you ref
 
 ### With the builder (both versions)
 Click **+ New** on the home page:
-1. Pick flashcards or a quiz, describe what it should cover (you can paste your notes), and choose how many cards or questions you want. Quizzes also let you choose the number of options, whether questions can have several correct answers, and whether to include graphs
+1. Pick flashcards or a quiz, describe what it should cover (you can paste your notes), and say how many cards or questions you want. Quizzes also let you choose the number of options, whether questions can have several correct answers, and whether to include graphs
 2. Copy the generated prompt into any AI chat
 3. Paste the reply back and click **Check**. The builder pulls the JSON out of the reply even if the AI added code fences or text around it, points out mistakes, and shows a preview. If something's wrong, **Copy fix-up prompt** gives you a message to send back to the AI, and **Fix LaTeX backslashes** repairs the most common math mistake
 4. **Save** it as a new deck or quiz, or choose an existing one under "Save to" to add to it. Large decks are easier to make in batches of 30 to 50
 
 The builder also accepts a deck or quiz file shared by someone else (each tile's **⋯ → Export** saves one): paste its contents into step 3.
 
+To write one yourself, switch the builder to **Manually** at the top. Add cards (front and back) or questions (the question, its options, which ones are correct, and an optional explanation and graphs) one by one, then **Save**. This always makes a new deck or quiz; to add to an existing one, use **Edit** in its tile's **⋯** menu.
+
 ### With an AI agent (Folder version)
 Open an agent (Claude Code, Codex, opencode, ...) in this folder and ask it to make a deck or quiz. It follows `ADDING_CARDS.md` or `ADDING_QUESTIONS.md` and writes the file to `cards/` or `questions/`.
 
 ### Managing them
-Each tile on the home page has a **⋯** menu to rename it, export just that deck or quiz, or delete it (along with its progress). Decks and quizzes that can't be loaded are listed under **Problems** at the top of the home page, with the reason.
+Each tile on the home page has a **⋯** menu to edit it (in the same editor as **Manually**: change the title, and change, add or remove cards or questions; your progress on the ones you change is kept), rename it, export just that deck or quiz, or delete it (along with its progress). Decks and quizzes that can't be loaded are listed under **Problems** at the top of the home page, with the reason.
 
 ## Export and import
 **Export** downloads one file with every deck and quiz, all progress, the "last opened" order and your settings (theme, Track learning, and which months are open). **Import** checks the whole file first and shows what's in it, then offers:

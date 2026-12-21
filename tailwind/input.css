@@ -201,6 +201,21 @@
   .preview-list {
     @apply mt-2 list-decimal space-y-2 pl-6 text-sm;
   }
+  /* Manual mode: one box per card or question, built by new.js */
+  .manual-item {
+    @apply flex flex-col gap-3 rounded-xl border border-slate-200 p-4 dark:border-neutral-700;
+  }
+  .manual-item-header {
+    @apply flex items-center justify-between gap-2 text-sm font-semibold;
+  }
+  .option-row {
+    @apply flex items-center gap-2;
+  }
+  /* An option's letter; clicking it marks the option correct (aria-pressed) */
+  .correct-toggle {
+    @apply flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-slate-100 text-sm font-semibold text-slate-600 hover:bg-slate-200 dark:bg-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-600;
+    @apply aria-pressed:bg-emerald-500 aria-pressed:text-white dark:aria-pressed:bg-emerald-500 dark:aria-pressed:text-white;
+  }
 
   /* ---- Study pages (cards and quiz) ---- */
   .study-header {

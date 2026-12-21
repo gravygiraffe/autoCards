@@ -1,6 +1,6 @@
 // Home page: builds the deck and quiz tiles from the store, lists any that couldn't be
 // loaded under "Problems", and handles export / import and each tile's menu
-// (rename, export, delete).
+// (edit, rename, export, delete).
 
 const KINDS = {
   cards: {
@@ -137,6 +137,7 @@ function tile(kind, item, stats) {
     h(
       "div",
       { class: "menu" },
+      h("button", { type: "button", class: "menu-item", onclick: () => editItem(kind, item) }, "Edit"),
       h("button", { type: "button", class: "menu-item", onclick: () => renameItem(kind, item) }, "Rename"),
       h("button", { type: "button", class: "menu-item", onclick: () => exportItem(kind, item) }, "Export"),
       h("button", { type: "button", class: "menu-item menu-item-danger", onclick: () => deleteItem(kind, item) }, "Delete")
@@ -248,6 +249,11 @@ document.addEventListener("click", (e) => {
     if (!menu.contains(e.target) || e.target.closest(".menu-item")) menu.open = false;
   });
 });
+
+// Opens the builder's manual editor with the deck or quiz filled in.
+function editItem(kind, item) {
+  location.href = `new?type=${kind === "cards" ? "cards" : "quiz"}&edit=${encodeURIComponent(item.id)}`;
+}
 
 async function renameItem(kind, item) {
   const title = (await showPrompt("Rename", `New title for "${item.title}":`, item.title, { confirmLabel: "Rename" }))?.trim();
