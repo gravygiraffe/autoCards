@@ -8,3 +8,6 @@ cards/*
 
 questions/*
 !questions/.gitkeep
+
+# Export files written by tools/import_legacy.py
+autocards-*.json

@@ -37,4 +37,7 @@ Because the file is JSON, every backslash in LaTeX must be doubled: write `\\fra
 
 Inline fractions are drawn small, as in normal LaTeX. Use `\\dfrac` for a full-size one. If the LaTeX has a mistake, the card shows it in red instead of the math, so check any math-heavy cards in the browser. Only use math where it helps; don't wrap ordinary numbers or words in `$`.
 
-If a deck file has a mistake (such as invalid JSON), the server skips it and prints a warning saying why, so check the server output if a deck doesn't show up.
+## 3. Check the file
+If a deck file has a mistake, the app skips it and lists it under "Problems" on the home page, saying why. You can't see the page, so after writing the file, check that it's valid JSON. If the server is running (`python app.py`, port 8000 by default), run `curl -s localhost:8000/api/decks` and make sure your deck's entry has `"data"` and not `"error"`. Otherwise, run `python -m json.tool cards/<file>.json > /dev/null`, which prints nothing if the JSON is valid.
+
+The rules above are also built into the prompt of the app's "+ New" page (`site/static/new.js`), so if they're changed, change both.
