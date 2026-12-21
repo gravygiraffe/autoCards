@@ -89,6 +89,10 @@
   .mode-info {
     @apply w-full text-sm text-slate-500 dark:text-neutral-400;
   }
+  /* When the buttons wrap under the badges, home.js sets data-stacked so the mode info sits between them */
+  .home-toolbar[data-stacked] .toolbar-buttons {
+    @apply order-1;
+  }
   /*
     Notices next to the mode badge, like "Last exported ..." (Website mode). home.js sets
     data-level to info, warning or error, which picks the color and icon.

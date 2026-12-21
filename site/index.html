@@ -33,7 +33,7 @@
 
     <!-- Where the data lives, and the buttons to add, export and import it -->
     <div class="home-toolbar">
-      <div class="flex flex-wrap items-center gap-2">
+      <div id="toolbar-badges" class="flex flex-wrap items-center gap-2">
         <button type="button" id="mode-badge" class="mode-badge group inline-flex cursor-pointer items-center gap-1" aria-expanded="false" aria-controls="mode-info">
           <svg class="size-3 shrink-0 -rotate-90 transition-transform group-aria-expanded:rotate-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
           <span class="mode-text"></span>
@@ -44,7 +44,7 @@
           <span class="notice-text"></span>
         </span>
       </div>
-      <div class="flex flex-wrap justify-end gap-2">
+      <div id="toolbar-buttons" class="toolbar-buttons flex flex-wrap justify-end gap-2">
         <a href="new" class="btn btn-sm btn-primary">+ New</a>
         <button type="button" id="export-btn" class="btn btn-sm btn-secondary">Export</button>
         <button type="button" id="import-btn" class="btn btn-sm btn-secondary">Import</button>

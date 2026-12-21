@@ -431,5 +431,15 @@ $("mode-badge").addEventListener("click", (e) => {
   const open = !$("mode-info").classList.toggle("hidden");
   e.currentTarget.setAttribute("aria-expanded", String(open));
 });
+// If the buttons don't fit next to the badges, show the mode info between them instead of under the buttons.
+function updateToolbarStacking() {
+  const toolbar = $("toolbar-badges").parentElement;
+  delete toolbar.dataset.stacked;
+  const badges = $("toolbar-badges");
+  if ($("toolbar-buttons").offsetTop >= badges.offsetTop + badges.offsetHeight) toolbar.dataset.stacked = "";
+}
+const toolbarObserver = new ResizeObserver(updateToolbarStacking);
+toolbarObserver.observe($("toolbar-badges").parentElement);
+toolbarObserver.observe($("toolbar-badges"));
 Store.onChange(renderHome);
 renderHome();
