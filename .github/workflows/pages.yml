@@ -1,4 +1,4 @@
-# Publishes site/ to GitHub Pages in Local mode (where data is saved in each visitor's browser).
+# Publishes site/ to GitHub Pages in Website mode (where data is saved in each visitor's browser).
 # Only site/ is uploaded, so app.py and the docs stay unpublished.
 # To publish it: In the repository's Settings > Pages, set "Source" to "GitHub Actions".
 name: Deploy to GitHub Pages

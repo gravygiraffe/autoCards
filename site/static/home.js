@@ -308,7 +308,7 @@ async function exportEverything(prefix) {
   renderExportReminder();
 }
 
-// In Local mode the export file is the only backup, so nudge the user when it's been a while.
+// In Website mode the export file is the only backup, so nudge the user when it's been a while.
 function renderExportReminder() {
   const reminder = $("export-reminder");
   const hasItems = items.cards.length + items.quizzes.length > 0;
@@ -420,7 +420,16 @@ $("import-cancel").addEventListener("click", () => {
 });
 
 // ---- Start ----
-$("mode-badge").textContent = Store.mode === "server" ? "Flask mode: data is saved in cards/ and questions/" : "Website mode: data is saved in this browser";
+$("mode-badge").querySelector(".mode-text").textContent = Store.mode === "server" ? "Flask mode: data is saved in cards/ and questions/" : "Website mode: data is saved in this browser";
 $("mode-badge").dataset.mode = Store.mode;
+// Clicking the badge shows or hides what the two modes are, under the toolbar.
+$("mode-info").textContent =
+  "autoCards can run in two modes with the same features. " +
+  "Website mode is online and keeps your decks, quizzes, and progress in this browser's storage. " +
+  "Flask mode runs offline using a python program but makes saved data more accessible.";
+$("mode-badge").addEventListener("click", (e) => {
+  const open = !$("mode-info").classList.toggle("hidden");
+  e.currentTarget.setAttribute("aria-expanded", String(open));
+});
 Store.onChange(renderHome);
 renderHome();

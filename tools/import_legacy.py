@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Turn the cards/ and questions/ folders into one autoCards export file.
 
-Import the file on the home page of the web version (Import, then Merge or Replace
+Import the file on the home page in Website mode (Import, then Merge or Replace
 everything) to bring over every deck, quiz, their progress and the "last opened" order.
 
 Run with:  pyenv/bin/python tools/import_legacy.py [output.json]

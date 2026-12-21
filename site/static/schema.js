@@ -189,7 +189,7 @@ function itemWarnings(kind, data, item) {
 }
 
 // ---- Ids ----
-// An id is the deck or quiz's file name without .json in Folder mode, so it's limited to
+// An id is the deck or quiz's file name without .json in Flask mode, so it's limited to
 // characters that are safe in file names. Kept in sync with ID_PATTERN in app.py.
 const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9 _.-]{0,99}$/;
 const isValidId = (id) => typeof id === "string" && ID_PATTERN.test(id) && id.toLowerCase() !== "progress";

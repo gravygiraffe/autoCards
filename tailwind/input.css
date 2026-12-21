@@ -79,15 +79,18 @@
   }
 
   /* ---- Home page ---- */
-  /* "Local mode" / "Folder mode" badge, + New, Export and Import */
+  /* "Website mode" / "Flask mode" badge, + New, Export and Import */
   .home-toolbar {
     @apply mb-6 flex flex-wrap items-center justify-between gap-2;
   }
   .mode-badge {
     @apply rounded-full bg-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 dark:bg-neutral-800 dark:text-neutral-300;
   }
+  .mode-info {
+    @apply w-full text-sm text-slate-500 dark:text-neutral-400;
+  }
   /*
-    Notices next to the mode badge, like "Last exported ..." (Local mode). home.js sets
+    Notices next to the mode badge, like "Last exported ..." (Website mode). home.js sets
     data-level to info, warning or error, which picks the color and icon.
   */
   .notice-pill {

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Serve autoCards in Folder mode: decks, quizzes and progress live in cards/ and questions/.
+"""Serve autoCards in Flask mode: decks, quizzes and progress live in cards/ and questions/.
 
 Run with:  pyenv/bin/python app.py [--host 0.0.0.0] [--port 8000]
 

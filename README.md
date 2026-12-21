@@ -9,12 +9,12 @@ Yet another flashcard app, but as a friend said, "Why not use Quizlet? Oh wait, 
 - Progress is saved as you study
   - Flashcards: turn on "Track learning" to sort cards into "Got it" and "Still learning" by swiping, then study only the cards you don't know yet
   - Quizzes: the options you picked for each question are saved, so you can leave and pick up where you left off, and you can retry only the ones you got wrong
-- Export everything (decks, quizzes, progress and settings) to one file, and import it on another device or in the other version of the app
+- Export everything (decks, quizzes, progress and settings) to one file, and import it on another device or in the other mode of the app
 
 ## Two ways to run it
 The same app runs in two modes, and they have the same pages and features. The difference is in where your decks, quizzes and progress are kept.
 
-| | **Web version** (Local mode) | **Folder version** (Flask mode) |
+| | **Website mode** | **Flask mode** |
 |---|---|---|
 | How it runs | A static website | `python app.py` on your computer |
 | Where data lives | Your browser's storage | JSON files in `cards/` and `questions/` |
@@ -23,10 +23,10 @@ The same app runs in two modes, and they have the same pages and features. The d
 | Using it on other devices | Export on one device, import on the other | Sync the folders yourself (e.g. Git, Subversion, a shared drive), or open it from your phone with `--host 0.0.0.0` |
 | Backups | Use **Export** now and then | The files are the backup |
 
-The home page shows which mode you're in ("Local mode" or "Folder mode"). Both use the same export file format, so you can move between them at any time (see [Moving between the two versions](#moving-between-the-two-versions)).
+The home page shows which mode you're in ("Website mode" or "Flask mode"). Both use the same export file format, so you can move between them at any time (see [Moving between the two modes](#moving-between-the-two-modes)).
 
-### Option 1: Web version (Local mode)
-I have the web version hosted online using GitHub pages. Check it out at [coming soon]()
+### Option 1: Website mode
+Website mode is hosted online using GitHub Pages. Check it out at [autocards.gravygiraffe.xyz](https://autocards.gravygiraffe.xyz/)
 
 To run it on your own computer, serve the `site/` folder with a static server that supports clean URLs (opening `quiz` serves `quiz.html`), for example:
 ```
@@ -38,7 +38,7 @@ npx serve site
 - Safari deletes a site's storage after about 7 days without a visit, unless the site was added to the home screen
 - The home page shows when you last exported. **Export** regularly to keep a backup
 
-### Option 2: Folder version (Folder mode)
+### Option 2: Flask mode
 `app.py` serves the same pages, but saves everything as JSON files in the project folder. Use this if you want to keep your decks as files: to have an AI agent write them, edit them by hand, or sync them between computers with your own tools.
 
 #### 1. Create a Python virtual environment and install the dependencies
@@ -68,13 +68,13 @@ Files are reread on every page load, so new or edited files show up when you ref
 - `--port 5000` uses a different port (the default is 8000)
 - `--host 0.0.0.0` lets other devices on your network, like your phone, open the app at `http://<your computer's IP>:8000`. Anyone on your network can then also add, rename and delete decks
 
-### Moving between the two versions
-- **Folder → Web:** click **Export** in the Folder version (or run `python tools/import_legacy.py`, which writes `autocards-export.json` from the folders without starting the server), then **Import** the file in the Web version
-- **Web → Folder:** click **Export** in the Web version, then **Import** the file in the Folder version. Its decks and quizzes are written to `cards/` and `questions/` as normal files
+### Moving between the two modes
+- **Flask → Website:** click **Export** in Flask mode (or run `python tools/import_legacy.py`, which writes `autocards-export.json` from the folders without starting the server), then **Import** the file in Website mode
+- **Website → Flask:** click **Export** in Website mode, then **Import** the file in Flask mode. Its decks and quizzes are written to `cards/` and `questions/` as normal files
 
 ## Making decks and quizzes
 
-### With the builder (both versions)
+### With the builder (both modes)
 Click **+ New** on the home page:
 1. Pick flashcards or a quiz, describe what it should cover (you can paste your notes), and say how many cards or questions you want. Quizzes also let you choose the number of options, whether questions can have several correct answers, and whether to include graphs
 2. Copy the generated prompt into any AI chat
@@ -85,7 +85,7 @@ The builder also accepts a deck or quiz file shared by someone else (each tile's
 
 To write one yourself, switch the builder to **Manually** at the top. Add cards (front and back) or questions (the question, its options, which ones are correct, and an optional explanation and graphs) one by one, then **Save**. This always makes a new deck or quiz; to add to an existing one, use **Edit** in its tile's **⋯** menu.
 
-### With an AI agent (Folder version)
+### With an AI agent (Flask mode)
 Open an agent (Claude Code, Codex, opencode, ...) in this folder and ask it to make a deck or quiz. It follows `ADDING_CARDS.md` or `ADDING_QUESTIONS.md` and writes the file to `cards/` or `questions/`.
 
 ### Managing them
@@ -94,12 +94,12 @@ Each tile on the home page has a **⋯** menu to edit it (in the same editor as 
 ## Export and import
 **Export** downloads one file with every deck and quiz, all progress, the "last opened" order and your settings (theme, Track learning, and which months are open). **Import** checks the whole file first and shows what's in it, then offers:
 - **Merge:** adds the decks and quizzes in the file, replacing any with the same id, and adds the file's progress to yours. Everything else is kept
-- **Replace everything:** first downloads a backup of your current data, then deletes all decks, quizzes and progress (in the Folder version, that includes the files in `cards/` and `questions/`) and loads only what's in the file
+- **Replace everything:** first downloads a backup of your current data, then deletes all decks, quizzes and progress (in Flask mode, that includes the files in `cards/` and `questions/`) and loads only what's in the file
 
 ## JSON schema
-A deck or quiz's id is its file name without `.json` in the Folder version, and is made from its title when it's created in the builder. It's used in the URL and to save progress, so changing it resets its progress (renaming a deck in the app only changes its title). Ids may use letters, numbers, spaces, `_`, `-` and `.`, and can't be `progress`.
+A deck or quiz's id is its file name without `.json` in Flask mode, and is made from its title when it's created in the builder. It's used in the URL and to save progress, so changing it resets its progress (renaming a deck in the app only changes its title). Ids may use letters, numbers, spaces, `_`, `-` and `.`, and can't be `progress`.
 
-Files with mistakes, such as invalid JSON, are skipped and listed under **Problems** on the home page, with the reason. In the Folder version, files that aren't valid JSON are also reported when the server starts and by `curl localhost:8000/api/decks` (or `/api/quizzes`).
+Files with mistakes, such as invalid JSON, are skipped and listed under **Problems** on the home page, with the reason. In Flask mode, files that aren't valid JSON are also reported when the server starts and by `curl localhost:8000/api/decks` (or `/api/quizzes`).
 
 ### Flashcards (`cards/`)
 ```

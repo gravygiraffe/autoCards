@@ -67,7 +67,7 @@
         <div class="grid gap-4 sm:grid-cols-2" data-ai-only>
           <label class="field">
             <span class="field-label" id="count-label">Number of cards</span>
-            <input id="count" type="text" maxlength="40" value="20" class="input" placeholder="e.g. 20, 15-20 or around 30">
+            <input id="count" type="text" maxlength="40" class="input" placeholder="e.g. 20, 15-20 or around 30">
           </label>
           <label class="field">
             <span class="field-label">Save to</span>
@@ -94,7 +94,7 @@
             </select>
           </label>
           <label class="check" data-ai-only><input id="multi" type="checkbox"> Some questions can have more than one correct answer</label>
-          <label class="check"><input id="graphs" type="checkbox"> Include graphs of functions</label>
+          <label class="check"><input id="graphs" type="checkbox"> Enable graphs of functions</label>
         </div>
         <label class="check" data-ai-only><input id="math" type="checkbox"> Use math (LaTeX)</label>
       </form>
@@ -119,6 +119,7 @@
             <button type="button" id="copy-prompt" class="btn btn-sm btn-primary">Copy</button>
           </div>
           <textarea id="prompt" rows="10" readonly class="input font-mono text-xs"></textarea>
+          <p class="muted text-sm">Tip: You can also upload images to the AI chat for it to reference.</p>
         </div>
 
         <!-- Step 3: paste the reply, check it and save -->

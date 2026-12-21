@@ -13,7 +13,7 @@
 //   markOpened(kind, id)         /  getLastOpened() -> { cards: { id: seconds }, quizzes: {...} }
 //   exportAll()                  -> the master export object (see checkExport)
 //   importAll(data, mode)        -> mode "merge" or "replace"
-//   onChange(callback)           -> calls back when another tab changes the data (Local only)
+//   onChange(callback)           -> calls back when another tab changes the data (Website mode only)
 //
 // Theme, "Track learning" and collapsed months always stay in localStorage, in both modes.
 
@@ -24,7 +24,7 @@ const LAST_EXPORTED_KEY = "ac.lastExported";
 
 // ---- Progress updates ----
 // Pages send one change at a time, never all of their progress, so two open tabs (or two
-// devices in Folder mode) don't overwrite each other's marks. Same rules as apply_update in app.py.
+// devices in Flask mode) don't overwrite each other's marks. Same rules as apply_update in app.py.
 //   cards:   { deck, card, status: "got" | "learning" | null }   or  { deck, reset: true }
 //   quizzes: { quiz, question, selected: ["a", "c"] | null }      or  { quiz, reset: true }
 const PROGRESS_FIELDS = {
