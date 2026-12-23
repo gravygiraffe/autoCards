@@ -125,10 +125,10 @@
         <!-- Step 3: paste the reply, check it and save -->
         <div class="panel builder-step">
           <h3 class="step-title"><span class="step-number">3</span> Paste the AI's reply</h3>
+          <p class="muted text-sm">Use the copy button on the reply's code block. Selecting the text by hand can break math.</p>
           <textarea id="reply" rows="8" class="input font-mono text-xs" placeholder='{"title": ..., "cards": {...}}'></textarea>
           <div class="flex flex-wrap gap-2">
             <button type="button" id="check-btn" class="btn btn-sm btn-primary">Check</button>
-            <button type="button" id="fix-backslashes" class="btn btn-sm btn-amber hidden">Fix LaTeX backslashes</button>
             <button type="button" id="copy-fix" class="btn btn-sm btn-secondary hidden">Copy fix-up prompt</button>
           </div>
 

@@ -78,7 +78,7 @@ Files are reread on every page load, so new or edited files show up when you ref
 Click **+ New** on the home page:
 1. Pick flashcards or a quiz, describe what it should cover (you can paste your notes), and say how many cards or questions you want. Quizzes also let you choose the number of options, whether questions can have several correct answers, and whether to include graphs
 2. Copy the generated prompt into any AI chat
-3. Paste the reply back and click **Check**. The builder pulls the JSON out of the reply even if the AI added code fences or text around it, points out mistakes, and shows a preview. If something's wrong, **Copy fix-up prompt** gives you a message to send back to the AI, and **Fix LaTeX backslashes** repairs the most common math mistake
+3. The AI replies with a code block. Copy it with the block's copy button, paste it back and click **Check**. The builder pulls the JSON out of the reply even if there's text around it, points out mistakes, and shows a preview. If something's wrong, **Copy fix-up prompt** gives you a message to send back to the AI
 4. **Save** it as a new deck or quiz, or choose an existing one under "Save to" to add to it. Large decks are easier to make in batches of 30 to 50
 
 The builder also accepts a deck or quiz file shared by someone else (each tile's **⋯ → Export** saves one): paste its contents into step 3.

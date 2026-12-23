@@ -24,7 +24,7 @@ const JSON_RULE =
   "- It must be valid JSON: escape double quotes inside text as \\\", and write a line break inside text as \\n.";
 
 const REPLY_RULE =
-  "Reply with only the JSON object and nothing else: no explanation before or after it, and no code fences. Use exactly this format:";
+  "Reply with only the JSON object, inside a single ```json code block so the chat doesn't change its backslashes or render its math. Don't write anything before or after the code block. Use exactly this format:";
 
 function mathRules(where) {
   return [
@@ -80,6 +80,7 @@ function buildCardsPrompt(n, description, target) {
     description || "(describe the topic here)",
     "",
     REPLY_RULE,
+    "```json",
     "{",
     '    "title": "Deck title",',
     '    "cards": {',
@@ -87,11 +88,12 @@ function buildCardsPrompt(n, description, target) {
     '        "front": "back"',
     "    }",
     "}",
+    "```",
     "",
     "Rules:",
     countRule(n, ["card", "cards"]),
     "- Unless the description above says otherwise, make the cards in the style of term and definition instead of question and answer.",
-    "- Keep the back of each card short, about 1–3 sentences.",
+    "- Keep the back of each card short, about 1-3 sentences.",
     "- Every card front must be unique.",
     ...titleRule("deck"),
     JSON_RULE,
@@ -121,6 +123,7 @@ function buildQuizPrompt(n, description, target) {
     description || "(describe the topic here)",
     "",
     REPLY_RULE,
+    "```json",
     "{",
     '    "title": "Quiz title",',
     '    "questions": [',
@@ -128,6 +131,7 @@ function buildQuizPrompt(n, description, target) {
     ...(multi ? example(secondKeys, ["a", "c"], "Why a and c are correct") : example(secondKeys, [lastKey], `Why ${lastKey} is correct`)),
     "    ]",
     "}",
+    "```",
     "",
     "Rules:",
     countRule(n, ["question", "questions"]),
@@ -252,23 +256,15 @@ $("copy-prompt").addEventListener("click", (e) => copyText($("prompt").value, e.
 
 // ---- Checking the reply ----
 
-// AI replies often wrap the JSON in ```json fences or add a sentence around it.
+// The prompt asks for a ```json code block, but the reply may also be bare JSON (copied from
+// inside the block) or have a sentence around it. The closing fence must start a line, so ```
+// inside a card's text doesn't end the block early.
 function extractJSON(text) {
-  const fenced = /```(?:json)?\s*\n([\s\S]*?)```/i.exec(text);
+  const fenced = /```(?:json)?\s*\n([\s\S]*?)\n\s*```/i.exec(text);
   if (fenced) text = fenced[1];
   const start = text.indexOf("{");
   const end = text.lastIndexOf("}");
   return start !== -1 && end > start ? text.slice(start, end + 1) : text.trim();
-}
-
-// Double the single backslashes in front of LaTeX commands (\frac -> \\frac), leaving real
-// JSON escapes alone: \" \\ \/, \n before a capital letter or space, and \uXXXX.
-function fixBackslashes(text) {
-  return text.replace(/\\(\\|[a-zA-Z]+)?/g, (match, after = "") => {
-    if (after === "\\" || after.length < 2) return match;
-    if (/^n[A-Z]/.test(after) || /^u[0-9a-fA-F]{4}/.test(after)) return match;
-    return "\\" + match;
-  });
 }
 
 function showList(id, messages) {
@@ -306,7 +302,7 @@ function checkReply() {
       data = JSON.parse(json);
     } catch (e) {
       errors.push(`The reply isn't valid JSON: ${e.message}`);
-      if (/escape/i.test(e.message) || /\\[a-zA-Z]{2,}/.test(json)) errors.push("This is often caused by LaTeX backslashes that weren't doubled. Try \"Fix LaTeX backslashes\".");
+      if (/escape/i.test(e.message) || /\\[a-zA-Z]{2,}/.test(json)) errors.push("This is often caused by LaTeX backslashes that weren't doubled, or by copying the reply as displayed instead of from its code block.");
     }
   }
 
@@ -350,7 +346,6 @@ function checkReply() {
   $("save-btn").classList.toggle("hidden", !checked);
   $("save-btn").textContent = selectedTarget() ? `Add to ${KIND_NAMES[kind].whole}` : `Save ${KIND_NAMES[kind].whole}`;
   $("copy-fix").classList.toggle("hidden", !(errors.length || warnings.length) || !json);
-  $("fix-backslashes").classList.toggle("hidden", fixBackslashes(json) === json);
   lastProblems = [...errors, ...warnings];
 }
 
@@ -361,17 +356,12 @@ $("reply").addEventListener("input", () => {
   $("save-btn").classList.add("hidden");
 });
 
-$("fix-backslashes").addEventListener("click", () => {
-  $("reply").value = fixBackslashes(extractJSON($("reply").value));
-  checkReply();
-});
-
 $("copy-fix").addEventListener("click", (e) => {
   const text = [
     "Your JSON reply had these problems:",
     ...lastProblems.map((p) => `- ${p}`),
     "",
-    "Reply again with the complete, corrected JSON object only, in the same format as before, with no other text and no code fences.",
+    "Reply again with only the complete, corrected JSON object, in the same format as before, inside a single ```json code block with no other text.",
   ].join("\n");
   copyText(text, e.currentTarget);
 });
